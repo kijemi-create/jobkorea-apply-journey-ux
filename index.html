@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>개인회원 지원 여정 UX 분석 (가입 → 지원 → 지원현황)</title>
+<style>
+  :root{
+    --bg:#eef1f4; --card:#fff; --ink:#1a1d23; --sub:#5b6270; --line:#dfe3e9;
+    --blue:#1a56ff; --blue-50:#eef3ff;
+    --high:#d93025; --high-50:#fdecea;
+    --mid:#c77700; --mid-50:#fff4e0;
+    --low:#5b6270; --low-50:#eef0f3;
+    --bug:#7b3fe4; --bug-50:#f3edff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+  a{color:var(--blue)}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 28px}
+  header.top{background:#fff;border-bottom:1px solid var(--line)}
+  header.top .wrap{padding-top:32px;padding-bottom:24px}
+  h1{font-size:27px;line-height:1.3;margin:0 0 8px}
+  .meta{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--sub);font-size:14px}
+  nav.toc{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+  nav.toc .wrap{display:flex;gap:2px;overflow-x:auto;padding-top:8px;padding-bottom:8px}
+  nav.toc a{white-space:nowrap;color:var(--sub);text-decoration:none;font-size:14px;padding:6px 10px;border-radius:6px}
+  nav.toc a:hover{background:var(--blue-50);color:var(--blue)}
+  nav.toc a.on{background:var(--ink);color:#fff;font-weight:700}
+  nav.toc a.on:hover{background:var(--ink);color:#fff}
+  main .wrap{padding-top:28px;padding-bottom:72px}
+  main>.wrap>section,.panel>section{background:#fff;border:1px solid #e3e7ec;border-radius:16px;padding:28px 32px!important;margin-bottom:24px;box-shadow:0 1px 2px rgba(20,30,50,.04)}
+  main>.wrap>.devwrap{margin:40px 0}
+  main>.wrap>section>h2,.panel>section:not(.slide)>h2{font-size:24px;margin-bottom:6px}
+  .scen{background:#fff}
+  .issue,.card{background:#fff}
+  @media(max-width:860px){main>.wrap>section,.panel>section{padding:20px 18px!important}}
+  section{margin-bottom:44px;scroll-margin-top:calc(var(--navh,49px) + 10px)}
+  h2{font-size:21px;margin:0 0 4px}
+  h2 .num{color:var(--blue);margin-right:6px}
+  h2 small{font-weight:400;color:var(--sub);font-size:14px;margin-left:6px}
+  .lead{color:var(--sub);margin:0 0 16px;font-size:15px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+  .grid{display:grid;gap:12px}
+  .g4{grid-template-columns:repeat(4,1fr)}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  @media(max-width:860px){.g4{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr}}
+  .kpi .v{font-size:25px;font-weight:700}
+  .kpi .l{color:var(--sub);font-size:13.5px;line-height:1.45}
+  .note{background:var(--blue-50);border-radius:10px;padding:10px 14px;font-size:14.5px;color:#24345e;margin-top:12px}
+  .note.warn{background:var(--mid-50);color:#6b4300}
+
+  /* pain list */
+  ol.pain{margin:0;padding-left:20px}
+  ol.pain li{margin:0 0 8px}
+  ol.pain li b{font-weight:700}
+
+  /* journey */
+  .journey{display:grid;grid-template-columns:repeat(9,1fr);gap:8px}
+  @media(max-width:960px){.journey{grid-template-columns:repeat(4,1fr)}}
+  .step{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;text-decoration:none;color:inherit;display:flex;flex-direction:column}
+  .step:hover{border-color:var(--blue)}
+  .step em{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-style:normal;font-size:12.5px;line-height:1.45;color:#3a404b;margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}
+  .step em b{display:inline;font-size:12px;color:var(--sub);margin-right:2px}
+  .step em.none{color:var(--sub)}
+  .step .tx{padding:8px 10px}
+  .step b{display:block;font-size:13.5px;line-height:1.35}
+  .step span{display:block;font-size:12.5px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dots{margin-top:5px;display:flex;gap:3px;flex-wrap:wrap}
+  .dot{width:8px;height:8px;border-radius:50%}
+  .dot.h{background:var(--high)} .dot.m{background:var(--mid)} .dot.l{background:#b5bac3} .dot.b{background:var(--bug)}
+
+  /* issues */
+  .issues{display:grid;gap:8px}
+  .issue{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+  .issue-h{display:flex;align-items:flex-start;gap:8px}
+  .issue-h h4{margin:0;font-size:15.5px;flex:1;line-height:1.45}
+  .id{color:var(--sub);font-weight:600;margin-right:4px;font-variant-numeric:tabular-nums}
+  .tag{flex:none;white-space:nowrap;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;margin-top:2px}
+  .tag.h{background:var(--high-50);color:var(--high)}
+  .tag.m{background:var(--mid-50);color:var(--mid)}
+  .tag.l{background:var(--low-50);color:var(--low)}
+  .tag.b{background:var(--bug-50);color:var(--bug)}
+  .tag.na{background:#eef0f3;color:#3a404b}
+  .src{flex:none;font-size:12px;color:var(--sub);border:1px solid var(--line);padding:1px 6px;border-radius:4px;margin-top:2px}
+  .issue p{margin:6px 0 0;font-size:14.5px;color:#30353e}
+  .issue p.fix{color:#1c3a8a}
+  .issue p.fix::before{content:"개선 ";font-weight:700}
+  .issue p.now::before{content:"현상 ";font-weight:700;color:#30353e}
+  code{background:#f0f2f5;border-radius:4px;padding:1px 5px;font-size:13.5px;word-break:break-all}
+  .copy{background:#f7f8fa;border-left:3px solid var(--blue);padding:1px 8px}
+
+  /* shots */
+  .shots{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));margin:0 0 12px}
+  .shots.tall{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  figure{margin:0;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  figure .img{position:relative;cursor:zoom-in;background:#fafbfc}
+  figure img{display:block;width:100%;height:auto}
+  figcaption{font-size:13px;color:var(--sub);padding:7px 10px;border-top:1px solid var(--line);line-height:1.45}
+  .mask{position:absolute;background:#2b2f36;border-radius:3px}
+  .mask::after{content:"가림";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:10px}
+
+  table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);font-size:14.5px}
+  th,td{padding:9px 11px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{background:#f3f5f8;font-weight:600;font-size:13.5px;color:#3a404b}
+  td.k{font-weight:600;white-space:nowrap;color:#3a404b}
+  .tbl{border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+  .tbl table{border:0}
+
+  /* tabs */
+  .tabs{display:flex;margin:0 0 24px;padding:10px 0;position:sticky;top:var(--navh,49px);z-index:4;background:#fff;box-shadow:0 0 0 100vmax #fff;clip-path:inset(0 -100vmax);border-bottom:1px solid var(--line)}
+  .tabs .pill{display:inline-flex;padding:4px;background:#f1f3f5;border-radius:999px;width:358px;max-width:100%}
+  .panel section,.panel section.slide{scroll-margin-top:calc(var(--navh,49px) + 86px)}
+  .tabs{align-items:center;gap:16px}
+  .tabs .pill{flex:none}
+  .stepnav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;min-width:0;opacity:0;pointer-events:none;transition:opacity .2s}
+  .stepnav::-webkit-scrollbar{display:none}
+  .stepnav.show{opacity:1;pointer-events:auto}
+  .stepnav a{flex:none;white-space:nowrap;font-size:14px;color:var(--sub);text-decoration:none;padding:7px 11px;border-radius:999px;border:1px solid transparent}
+  .stepnav a:hover{color:var(--ink);background:#f1f3f5}
+  .stepnav a.on{color:var(--blue);background:var(--blue-50);border-color:#c9d6fb;font-weight:700}
+  @media(max-width:860px){.tabs{flex-wrap:wrap;gap:8px}.stepnav{width:100%}}
+  .tabs button{flex:1;height:44px;font:inherit;font-size:16px;font-weight:500;color:#868e96;background:none;border:0;border-radius:999px;cursor:pointer;transition:background .15s,color .15s}
+  .tabs button:hover{color:#343a40}
+  .tabs button.on{background:#fff;color:#191f28;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+  .panel{display:none}
+  .panel.on{display:block}
+  .journey.mo{grid-template-columns:repeat(7,1fr)}
+  @media(max-width:960px){.journey.mo{grid-template-columns:repeat(4,1fr)}}
+  .shots.phone{grid-template-columns:repeat(auto-fill,minmax(190px,220px))}
+
+  /* case flow */
+  .flow{display:grid;grid-template-columns:150px 1fr;gap:0;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:14.5px}
+  .flow>div{padding:10px 14px;border-bottom:1px solid var(--line)}
+  .flow>div:nth-last-child(-n+2){border-bottom:0}
+  .flow .k{background:#f3f5f8;font-weight:600;color:#3a404b}
+  .flow .bx{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:2px 8px;margin:2px 4px 2px 0;background:#fafbfc}
+  .flow .bx.stop{border-color:#f3c1bc;background:var(--high-50)}
+  .flow .bx.ok{border-color:#bcd0ff;background:var(--blue-50)}
+  .flow .ar{color:var(--sub);margin:0 4px}
+
+
+  /* ===== PT slide layout: 좌측 캡처 / 우측 패널 ===== */
+  .wrap{max-width:1480px}
+  section.slide{scroll-margin-top:calc(var(--navh,49px) + 10px);margin-bottom:28px;padding-top:6px}
+  section.slide>h2{margin-bottom:10px}
+  .stage{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(380px,1fr);gap:18px;align-items:start}
+  .viewer{background:#e9ecf1;border-radius:14px;padding:14px;display:flex;flex-direction:column;position:sticky;top:calc(var(--navh,49px) + 88px);height:calc(100vh - var(--navh,49px) - 104px);min-height:520px;overflow:hidden}
+  .viewer .shots{display:flex;flex-direction:column;flex:1;min-height:0;margin:0;gap:0}
+  .viewer figure{display:none;flex:1;min-height:0;flex-direction:column;background:none;border:0;border-radius:0}
+  .viewer figure.on{display:flex}
+  .viewer figure .img{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:none}
+  .viewer figure .img>.frame{position:relative;display:inline-block;max-height:100%;line-height:0}
+  .viewer figure img{max-width:100%;max-height:max(330px,calc(100vh - var(--navh,49px) - 330px));width:auto;height:auto;border-radius:8px;box-shadow:0 2px 14px rgba(20,30,50,.14);background:#fff}
+  .viewer figcaption{border:0;background:none;text-align:center;font-size:15px;color:#2a303a;padding:10px 6px 0;min-height:3.6em}
+  .thumbs{display:flex;gap:8px;justify-content:center;padding-top:10px;flex-wrap:wrap}
+  .thumbs button{width:64px;height:48px;border-radius:6px;border:2px solid transparent;background:#fff center top/cover no-repeat;cursor:pointer;padding:0;opacity:.65}
+  .thumbs button.on{border-color:var(--blue);opacity:1}
+  .thumbs .cnt{align-self:center;font-size:13px;color:var(--sub);margin-left:6px}
+  .side{padding-right:4px}
+  .side .lead{margin-top:0}
+  .side .issues{gap:10px}
+  .side .issue{padding:14px 16px}
+  .side .issue-h h4{font-size:16.5px}
+  .side .issue p{font-size:15px}
+  .side .issue[data-shot]{cursor:pointer;transition:border-color .15s,box-shadow .15s}
+  .side .issue[data-shot]:hover{border-color:#b9c8f5}
+  .side .issue.cur{border-color:var(--blue);box-shadow:inset 3px 0 0 var(--blue)}
+  .side .issue[data-shot] .id::after{content:"🖼";font-size:12px;margin-left:4px;opacity:.5}
+  .noshot{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#3a404b;font-size:17px;gap:6px}
+  .noshot small{color:var(--sub);font-size:14px}
+  .flowview{background:#fff;border:1px solid var(--line);overflow-y:auto}
+  .flowview .flow{border:0}
+  .pthint{margin-left:auto;align-self:center;font-size:13px;color:var(--sub);white-space:nowrap;padding-left:12px}
+  .pthint kbd{font:inherit;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:#fff}
+  @media(max-width:1000px){.stage{grid-template-columns:1fr}.viewer{position:static;height:70vh}}
+
+
+  /* scenarios */
+  .scen-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+  .scen-tabs button{font:inherit;font-size:15px;font-weight:600;border:1px solid var(--line);background:#fff;color:#3a404b;border-radius:999px;padding:7px 14px;cursor:pointer}
+  .scen-tabs button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  .scen{display:none;background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px 24px}
+  .scen.on{display:block}
+  .scen-head{display:flex;gap:20px;justify-content:space-between;align-items:flex-start;margin-bottom:16px}
+  .scen-head h3{margin:0 0 4px;font-size:20px}
+  .scen-head p{margin:0;color:var(--sub);font-size:15px}
+  .scen-kpi{flex:none;text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+  .scen-kpi b{font-size:19px}
+  .scen-kpi small{color:var(--sub);font-size:13px}
+  .path{display:flex;flex-wrap:wrap;align-items:center;gap:6px 4px;background:#f6f7f9;border-radius:10px;padding:14px;margin-bottom:16px}
+  .path i{font-style:normal;color:#9aa1ad}
+  .chip{display:inline-block;font-size:14px;padding:6px 10px;border-radius:8px;background:#fff;border:1px solid var(--line);color:#30353e;text-decoration:none}
+  a.chip:hover{border-color:var(--blue)}
+  .chip.warn{background:var(--high-50);border-color:#f3c1bc;color:#8f1f17}
+  ol.blk{margin:0;padding-left:22px;font-size:15.5px}
+  ol.blk li{margin-bottom:8px}
+  ol.blk a{font-size:13.5px;margin-left:2px}
+  .scen-grid{margin-top:4px}
+  .scen-grid .br{padding:10px 14px}
+  .scen-grid .br .cl{display:flex;flex-wrap:wrap}
+  .scen-grid .ic{display:inline-block;font-size:13px;font-family:ui-monospace,Menlo,monospace;color:var(--blue);background:var(--blue-50);border-radius:4px;padding:2px 6px;margin:2px 4px 2px 0;text-decoration:none}
+  .scen-grid .ic:hover{background:#dbe5ff}
+  .scen-grid .br>.tag{justify-self:start}
+  .dvb{font-size:12px;font-weight:800;border-radius:4px;padding:2px 6px;background:#eef0f4;color:#3a404b}
+  .dvb.mo{background:var(--ink);color:#fff}
+  .scen-head h3 .tag{vertical-align:3px;margin-left:6px}
+  .pc-note{margin:12px 0 0;font-size:14.5px;background:#f1f2f5;border-radius:8px;padding:9px 12px;color:#3a404b}
+  .pc-note b:first-child{margin-right:4px}
+  .mo-note{margin:12px 0 0;font-size:14.5px;background:var(--blue-50);border-radius:8px;padding:9px 12px;color:#24345e}
+  @media(max-width:860px){.scen-head{flex-direction:column}.scen-kpi{align-items:flex-start;text-align:left}}
+
+  td .na{color:#b0b5bf}
+  td .src{display:inline-block;margin:1px 2px 1px 0}
+  .src.prd{color:#1f4fd1;background:var(--blue-50);border-radius:4px;padding:1px 6px}
+  .pain-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+  .pain-head b{font-size:18px}
+  .pain-legend{font-size:13.5px;color:var(--sub)}
+  .pain-grid{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .pain-grid .ph,.pain-grid .pr{display:grid;grid-template-columns:32px 170px 1fr 190px 56px 64px;gap:12px;align-items:center;padding:11px 14px}
+  .pain-grid .ph{background:#f6f7f9;font-size:13px;color:var(--sub);font-weight:600}
+  .pain-grid .pr{border-top:1px solid var(--line);color:inherit;text-decoration:none;background:#fff}
+  .pain-grid .pr:hover{background:#f8faff}
+  .pr .pn{font-weight:800;font-size:17px;color:#9aa1ad}
+  .pr .surf{display:inline-block;justify-self:start;font-size:13.5px;font-weight:600;background:#eef0f4;color:#3a404b;border-radius:6px;padding:4px 8px;line-height:1.35}
+  .pr .pt b{display:block;font-size:16px;line-height:1.4}
+  .pr .pt small{display:block;font-size:14px;color:var(--sub);line-height:1.45;margin-top:2px}
+  .pr .pv{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+  .pr .pv small{width:100%;font-size:12.5px;color:var(--sub)}
+  .pr .tag{justify-self:start}
+  .pr .go{font-size:13.5px;color:var(--blue);white-space:nowrap;text-align:right}
+  .bl-grid{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+  .bl-grid .ph,.bl-grid .br{display:grid;grid-template-columns:var(--cols,32px 1fr 260px 170px);gap:14px;align-items:center;padding:11px 14px}
+  .bl-grid .ph{background:#f6f7f9;font-size:13px;color:var(--sub);font-weight:600}
+  .bl-grid .bg{display:flex;align-items:center;gap:8px;padding:9px 14px;background:#fafbfc;border-top:1px solid var(--line);font-size:14.5px}
+  .bl-grid .bg small{color:var(--sub)}
+  .bl-grid .br{border-top:1px solid var(--line)}
+  .br .pn{font-weight:800;font-size:17px;color:#9aa1ad}
+  .br .bt .surf{display:inline-block;font-size:13px;font-weight:600;background:#eef0f4;color:#3a404b;border-radius:6px;padding:3px 8px;margin-bottom:4px}
+  .br .bt b{display:block;font-size:16px;line-height:1.4}
+  .br .bt small{display:block;font-size:14px;color:var(--sub);line-height:1.45;margin-top:2px}
+  .br .bi{display:grid;grid-template-columns:28px 1fr;gap:5px 6px;align-items:start}
+  .br .bi .cl{display:flex;flex-wrap:wrap}
+  .br .bi .dv{font-size:12px;font-weight:700;color:#9aa1ad;padding-top:3px}
+  .br .bi .ic{display:inline-block;font-size:13px;font-family:ui-monospace,Menlo,monospace;color:var(--blue);background:var(--blue-50);border-radius:4px;padding:2px 6px;margin:0 4px 4px 0;text-decoration:none}
+  .br .bi .ic:hover{background:#dbe5ff}
+  .br .bi .bn{font-size:13px;color:#b0b5bf;padding-top:2px}
+  .br .tx{font-size:14.5px;line-height:1.5;color:#2a303a}
+  .br .tx.k{font-weight:700}
+  .br .pn.id{font-size:14px;font-family:ui-monospace,Menlo,monospace;color:#5b6270}
+  .bl-grid.sm .ph,.bl-grid.sm .br{padding:9px 12px;gap:10px}
+  .br .pv{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+  .br .pv small{width:100%;font-size:12.5px;color:var(--sub)}
+  @media(max-width:860px){.bl-grid .ph{display:none}.bl-grid .br{grid-template-columns:28px 1fr;row-gap:8px}.br .bt,.br .bi,.br .pv,.br .tx{grid-column:2}.bl-grid.sm .br{grid-template-columns:var(--cols)}.bl-grid.sm .br .tx{grid-column:auto}.bl-grid.sm .ph{display:grid}}
+  .vb{display:inline-block;font-size:12.5px;font-weight:600;border-radius:4px;padding:2px 7px;white-space:nowrap}
+  .vb.prd{background:var(--blue-50);color:#1f4fd1;border:1px solid #c9d6fb}
+  .vb.dev{background:#fff;color:#5b6270;border:1px solid var(--line)}
+  @media(max-width:860px){.pain-grid .ph{display:none}.pain-grid .pr{grid-template-columns:28px 1fr;row-gap:6px}.pr .surf,.pr .pt,.pr .pv,.pr .tag,.pr .go{grid-column:2}.pr .go{text-align:left}}
+  .sumk a.card{text-decoration:none;color:inherit;display:block}
+  .sumk a.card:hover{border-color:var(--blue)}
+  .sumk .v small{font-size:15px;font-weight:600;color:var(--sub);margin-left:2px}
+  .sumk .l{line-height:1.6}
+  .sumk .hot{border-color:#f3c1bc;background:var(--high-50)}
+  .sumk .hot .l b{font-size:15.5px;color:#8f1f17}
+  .prdn{margin:6px 0 0;font-size:14px;background:var(--blue-50);color:#24345e;border-radius:6px;padding:6px 9px}
+  .prdn b{color:#1f4fd1;margin-right:4px}
+  .lightbox{position:fixed;inset:0;background:rgba(10,12,16,.85);display:none;align-items:center;justify-content:center;z-index:50;padding:24px;cursor:zoom-out}
+  .lightbox.on{display:flex}
+  footer{color:var(--sub);font-size:13px;border-top:1px solid var(--line);padding:18px 0}
+  @media(max-width:600px){
+    .wrap{padding:0 12px}
+    header.top .wrap{padding-top:22px;padding-bottom:16px}
+    main .wrap{padding-top:16px}
+    main>.wrap>section,.panel>section{padding:18px 14px!important;border-radius:12px;margin-bottom:16px}
+    main>.wrap>section>h2,.panel>section:not(.slide)>h2{font-size:21px}
+    .card{padding:14px 12px}
+    .scen{padding:16px 12px}
+    .scen-head h3{font-size:18px}
+    .tabs{padding:6px 0;gap:6px;margin-bottom:14px}
+    .tabs .pill{width:100%}
+    .tabs button{height:38px;font-size:15px}
+    .stepnav:not(.show){display:none}
+    .stepnav a{font-size:13px;padding:5px 9px}
+    .panel section,.panel section.slide{scroll-margin-top:calc(var(--navh,49px) + 100px)}
+    .viewer{position:static;height:auto;min-height:0;padding:10px}
+    .viewer figure img{max-height:62vh}
+    .viewer figcaption{min-height:0;font-size:14px}
+    .thumbs{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:none}
+    .thumbs button{flex:none;width:52px;height:40px}
+    .pain-grid .pr,.bl-grid .br{display:block;position:relative;padding:12px 12px 12px 42px}
+    .pain-grid .pr>.pn,.bl-grid .br>.pn{position:absolute;left:12px;top:12px;font-size:15px}
+    .bl-grid .br>.pn.id{left:10px;font-size:11.5px;width:30px;word-break:break-all;line-height:1.3}
+    .pr .pt,.br .bt,.br .tx,.br .bi,.br .cl{display:block;margin:4px 0}
+    .pr .surf,.br .bt .surf{margin-bottom:4px}
+    .pr .pv,.br .pv{display:inline-flex;margin:6px 6px 0 0;vertical-align:middle}
+    .pr .pv small,.br .pv small{width:auto}
+    .pr>.tag,.br>.tag{display:inline-block;margin-top:6px;vertical-align:middle}
+    .pr .go{display:inline-block;margin:6px 0 0 8px;vertical-align:middle}
+    .scen-grid .br{padding-left:12px}
+    .bl-grid.sm .br{display:grid;padding:9px 10px}
+    .bl-grid .bg{padding:8px 12px}
+    .side .issue{padding:12px}
+    .side .issue-h{flex-wrap:wrap}
+    .side .issue-h h4{flex-basis:100%;order:-1}
+    .path{padding:10px}
+    h2 small{display:block;margin:4px 0 0}
+  }
+</style>
+</head>
+<body>
+
+<header class="top"><div class="wrap">
+  <h1>개인회원 지원 여정 UX 분석<br><span style="font-weight:500;font-size:20px;color:var(--sub)">회원가입 → 프로필 설정 → 이력서 작성 → 지원 → 지원현황</span></h1>
+  <div class="meta">
+    <span>목적: 지원 여정의 현황을 파악해 페인포인트와 UX 개선점 도출</span>
+    <span>환경: dev PC jts · MO mts / PRD www · m (지원 직전까지)</span>
+    <span>점검: 2026-12-07, 12-09</span>
+    <span>근거: dev(jts·mts) · 실서버(PRD) · 정책(jk-candidate-docs 12/03) · Figma(JKX-FST)</span>
+  </div>
+</div></header>
+
+<nav class="toc"><div class="wrap">
+  <a href="#summary">요약</a>
+  <a href="#scenarios">시나리오</a>
+  <a href="#mjourney">모바일 웹 여정</a>
+  <a href="#journey">PC 웹 여정</a>
+  <a href="#cases">입사지원 창 케이스</a>
+  <a href="#check">정책 불일치·확인</a>
+  <a href="#gaps">추가 점검</a>
+  <a href="#backlog">개선 우선순위</a>
+</div></nav>
+
+<main><div class="wrap">
+
+<!-- SUMMARY -->
+<section id="summary">
+  <h2>요약</h2>
+  <p class="lead">이력서가 있으면 지원은 2클릭으로 끝나지만, <b>가입 직후 첫 지원까지</b>의 구간에서 이탈 지점과 막힘이 가장 많이 나왔습니다. 이력서가 있는 회원도 <b>고른 이력서와 다른 이력서가 제출될 수 있는 문제</b>가 있습니다.</p>
+  <div class="card">
+    <div class="pain-head"><b>핵심 페인포인트</b><span class="pain-legend"><span class="vb prd">PRD 동일</span> 실서버에서도 같게 확인 · <span class="vb dev">dev</span> 테스트 서버에서만 확인(실서버는 지원 직전까지만 점검)</span></div>
+    <div class="pain-grid">
+      <div class="ph"><span>#</span><span>지면</span><span>문제</span><span>확인 범위</span><span>심각도</span><span></span></div>
+      <a class="pr" href="#s2"><span class="pn">1</span><span class="surf">회원가입 · 프로필 설정</span><span class="pt"><b>프로필 설정을 쉽게 잃음</b><small>뒤로가기 한 번이면 가입 폼으로 돌아가고, 중간에 나가면 아무것도 저장 안 됨. PC는 재진입 경로 없음</small></span><span class="pv"><span class="vb dev">dev</span><small>PRD는 새 계정 필요</small></span><span class="tag h">높음</span><span class="go">② →</span></a>
+      <a class="pr" href="#s4"><span class="pn">2</span><span class="surf">입사지원 창 · PC</span><span class="pt"><b>지원 팝업이 반응 없는 것처럼 보임</b><small>화면 밖 좌표(top=1703)에 크기 고정·스크롤 불가로 열림</small></span><span class="pv"><span class="vb prd">PRD 동일</span></span><span class="tag h">높음</span><span class="go">④ →</span></a>
+      <a class="pr" href="#s4"><span class="pn">3</span><span class="surf">입사지원 창 → 이력서 작성</span><span class="pt"><b>이력서 없는 사용자의 지원 흐름이 끊김</b><small>안내 없이 [지원하기] 활성 → 새 창에서 작성 → 팝업 다시. 미완성 이력서 이어쓰기 안내 없음</small></span><span class="pv"><span class="vb dev">dev</span><small>PRD 계정은 이력서 보유</small></span><span class="tag h">높음</span><span class="go">④⑤ →</span></a>
+      <a class="pr" href="#s9"><span class="pn">4</span><span class="surf">입사지원 창</span><span class="pt"><b>고른 이력서와 다른 이력서가 제출될 수 있음</b><small>목록을 펼친 채 다른 이력서를 고르고 [지원하기] → 막힘 없이 기본 이력서로 제출</small></span><span class="pv"><span class="vb dev">dev 재현</span><span class="vb prd">PRD 코드 동일</span></span><span class="tag h">높음</span><span class="go">⑨ →</span></a>
+      <a class="pr" href="#ms3"><span class="pn">5</span><span class="surf">MO 입사지원 창</span><span class="pt"><b>두 번 누르면 확인 없이 제출됨</b><small>공고의 [즉시 지원]과 지원 화면의 [지원하기]가 같은 자리라 연속 탭 시 바로 제출</small></span><span class="pv"><span class="vb dev">dev</span><small>PRD는 스크립트 확인 불가</small></span><span class="tag h">높음</span><span class="go">MO →</span></a>
+      <a class="pr" href="#cases"><span class="pn">6</span><span class="surf">공고 상세 · 입사지원 창</span><span class="pt"><b>지원할 수 없는 공고도 창을 연 뒤에야 알려줌</b><small>마감·이미 지원·온라인 지원 불가 등 11가지 경우 모두 창을 띄운 다음 알림</small></span><span class="pv"><span class="vb dev">dev · 정책</span></span><span class="tag h">높음</span><span class="go">케이스 →</span></a>
+      <a class="pr" href="#s5"><span class="pn">7</span><span class="surf">이력서 작성</span><span class="pt"><b>필수 항목 오류가 단계적으로 드러남</b><small>오류가 나눠 나오고 같은 항목 이름도 화면마다 다름(지역/근무지/희망지역)</small></span><span class="pv"><span class="vb dev">dev</span></span><span class="tag h">높음</span><span class="go">⑤ →</span></a>
+      <a class="pr" href="#s6"><span class="pn">8</span><span class="surf">지원 완료 · 공고 상세</span><span class="pt"><b>지원 후 상태가 어긋나 보임</b><small>완료 뒤 공고는 계속 ‘즉시 지원’, 추천에 방금 지원한 공고, 추가 지원이 끝없이 이어짐</small></span><span class="pv"><span class="vb dev">dev</span><small>PRD는 제출 필요</small></span><span class="tag m">중간</span><span class="go">⑥ →</span></a>
+      <a class="pr" href="#ms2"><span class="pn">9</span><span class="surf">지원현황 · MY</span><span class="pt"><b>들어가자마자 모달·배너가 겹치고, 지원 상태가 안 보임</b><small>TIP 모달·경력 확인 배너·원픽 모달·포지션 제안 레이어. MO MY엔 지원 건수 요약 없음</small></span><span class="pv"><span class="vb prd">PRD 동일</span></span><span class="tag m">중간</span><span class="go">MO ② →</span></a>
+    </div>
+  </div>
+  <p class="note warn">테스트 서버 데이터 때문에 생기는 현상(메인 빈 화면 반복, 추천 품질, 디버그 알림, MO 공고 상세 503)은 개선점에서 뺐습니다.</p>
+</section>
+
+<!-- SCENARIOS -->
+<section id="scenarios">
+  <h2>사용자 시나리오별 여정 <small>모바일 웹 기준</small></h2>
+  <p class="lead">시나리오마다 모바일 웹 경로, 막히는 지점, PC에서 다른 점을 정리했습니다. 이슈 번호를 누르면 해당 분석으로 이동합니다. <span class="vb prd">PRD</span> 실서버에서도 같게 확인 · <span class="vb dev">dev</span> 테스트 서버에서만 확인</p>
+  <div class="scen-tabs" role="tablist">
+    <button class="on" data-sc="A">A · 공고 보다가 가입</button>
+    <button data-sc="B">B · 이력서 없이 지원</button>
+    <button data-sc="C">C · 이력서 있는 회원</button>
+    <button data-sc="D">D · 홈페이지 지원</button>
+    <button data-sc="E">E · 지원 후 관리</button>
+  </div>
+
+  <div class="scen on" id="sc-A">
+    <div class="scen-head">
+      <div><h3>A. 비회원이 공고를 보다가 가입하고 첫 지원</h3><p>“이 공고에 지원하려고 가입했다.” 지원 의도가 가장 강한 신규 유입.</p></div>
+    </div>
+    <div class="path">
+      <span class="chip">공고 [즉시 지원]</span><i>→</i><span class="chip">로그인 페이지</span><i>→</i><a class="chip warn" href="#ms1">① 가입 · 프로필 3단계</a><i>→</i><a class="chip warn" href="#gaps">보던 공고로 복귀?</a><i>→</i><a class="chip" href="#ms3">③ 입사지원</a><i>→</i><a class="chip" href="#ms4">④ 이력서 작성</a><i>→</i><a class="chip" href="#ms5">⑤ 지원 완료</a>
+    </div>
+    <div class="bl-grid scen-grid" style="--cols:120px 1fr 170px 64px">
+      <div class="bg"><span class="dvb mo">MO</span><b>모바일 웹에서 막히는 지점</b><small>3건</small></div>
+      <div class="br"><span class="cl"><a class="ic" href="#gaps">G-1</a></span><span class="bt"><b>가입 후 보던 공고로 돌아오는지 미확인</b><small>회원가입 링크는 보던 지원 주소를 넘김. 프로필 3단계 뒤에도 유지되는지는 새 계정으로 확인 필요</small></span><span class="pv"><span class="vb prd">링크 PRD 동일</span><small>복귀는 미확인</small></span><span class="tag h">높음</span></div>
+      <div class="br"><span class="cl"><a class="ic" href="#ms1">MP-1</a></span><span class="bt"><b>프로필 중간에 나가면 처음부터 다시 입력</b><small>다시 들어올 기회는 있지만 입력값이 이어지지 않음</small></span><span class="pv"><span class="vb dev">dev</span></span><span class="tag m">중간</span></div>
+      <div class="br"><span class="cl"><a class="ic" href="#s2">P-3</a><a class="ic" href="#s2">P-4</a></span><span class="bt"><b>프로필을 마쳐도 지원으로 이어지지 않음</b><small>완료 화면에 공고 복귀가 없고, 생긴 미완성 이력서가 지원 창에 안 보임</small></span><span class="pv"><span class="vb dev">dev</span></span><span class="tag m">중간</span></div>
+      <div class="bg"><span class="dvb">PC</span><b>PC에서 다른 점</b><small>1건</small></div>
+      <div class="br"><span class="cl"><a class="ic" href="#s2">P-1</a><a class="ic" href="#s2">P-2</a></span><span class="bt"><b>뒤로가기 한 번이면 프로필 설정을 잃고, 다시 들어올 경로가 없음</b><small>지원 팝업 안에 로그인 팝업이 뜸</small></span><span class="pv"><span class="vb dev">dev</span></span><span class="tag h">높음</span></div>
+    </div>
+  </div>
+
+  <div class="scen" id="sc-B">
+    <div class="scen-head">
+      <div><h3>B. 가입은 했지만 이력서 없이 지원</h3><p>“일단 지원 버튼부터 눌렀다.”</p></div>
+    </div>
+    <div class="path">
+      <span class="chip">공고 [즉시 지원]</span><i>→</i><a class="chip" href="#ms3">③ 입사지원 (같은 탭)</a><i>→</i><a class="chip warn" href="#gaps">이력서 없음 · 필수정보 입력?</a><i>→</i><a class="chip warn" href="#ms4">④ 이력서 작성 (섹션 12개)</a><i>→</i><a class="chip" href="#ms5">⑤ 지원 완료</a>
+    </div>
+    <div class="bl-grid scen-grid" style="--cols:120px 1fr 170px 64px">
+      <div class="bg"><span class="dvb mo">MO</span><b>모바일 웹에서 막히는 지점</b><small>4건</small></div>
+      <div class="br"><span class="cl"><a class="ic" href="#ms4">MR-1</a></span><span class="bt"><b>필수 항목이 어디까지인지 안 보임</b><small>가로 탭 섹션 12개, 필수 3개 위치가 드러나지 않음</small></span><span class="pv"><span class="vb dev">dev</span></span><span class="tag m">중간</span></div>
+      <div class="br"><span class="cl"><a class="ic" href="#ms4">MR-2</a></span><span class="bt"><b>입력 화면 문구가 지원 맥락과 맞지 않음</b><small>지원하러 왔는데 일반 이력서 작성 문구</small></span><span class="pv"><span class="vb dev">dev</span></span><span class="tag l">낮음</span></div>
+      <div class="br"><span class="cl"><a class="ic" href="#cases">CF-2</a></span><span class="bt"><b>입력 오류를 알림창으로 하나씩 알려줌</b><small>정책상 PC·MO 공통</small></span><span class="pv"><span class="vb dev">정책</span></span><span class="tag m">중간</span></div>
+      <div class="br"><span class="cl"><a class="ic" href="#gaps">G-3</a></span><span class="bt"><b>이력서 없을 때 MO 화면은 미검증</b><small>필수정보 입력 → 작성 → 완료를 새 계정으로 확인 필요</small></span><span class="pv"><small>미확인</small></span><span class="tag h">높음</span></div>
+      <div class="bg"><span class="dvb">PC</span><b>PC에서 다른 점</b><small>3건</small></div>
+      <div class="br"><span class="cl"><a class="ic" href="#s4">S4-1</a></span><span class="bt"><b>지원 팝업이 화면 밖에 열림</b></span><span class="pv"><span class="vb prd">PRD 동일</span></span><span class="tag h">높음</span></div>
+      <div class="br"><span class="cl"><a class="ic" href="#s4">S4-3</a></span><span class="bt"><b>이력서가 없다는 안내 없이 [지원하기] 활성</b></span><span class="pv"><span class="vb dev">dev</span></span><span class="tag h">높음</span></div>
+      <div class="br"><span class="cl"><a class="ic" href="#s5">S5-1</a><a class="ic" href="#s5">S5-2</a></span><span class="bt"><b>새 창에서 작성한 뒤 팝업을 다시 거쳐야 지원</b><small>약 15클릭 · 창 4개 · [작성 완료] 3회</small></span><span class="pv"><span class="vb dev">dev</span></span><span class="tag h">높음</span></div>
+    </div>
+  </div>
+
+  <div class="scen" id="sc-C">
+    <div class="scen-head">
+      <div><h3>C. 이력서가 있는 회원의 즉시 지원</h3><p>“여러 공고에 빠르게 지원한다.”</p></div>
+    </div>
+    <div class="path">
+      <span class="chip">공고 [즉시 지원]</span><i>→</i><a class="chip warn" href="#ms3">③ 입사지원 · 같은 자리 [지원하기]</a><i>→</i><span class="chip">[지원하기] = 동의</span><i>→</i><a class="chip warn" href="#ms5">⑤ 완료 · 추가 지원 반복</a>
+    </div>
+    <div class="bl-grid scen-grid" style="--cols:120px 1fr 170px 64px">
+      <div class="bg"><span class="dvb mo">MO</span><b>모바일 웹에서 막히는 지점</b><small>3건</small></div>
+      <div class="br"><span class="cl"><a class="ic" href="#ms3">MA-1</a></span><span class="bt"><b>두 번 누르면 확인 없이 제출됨</b><small>[즉시 지원]과 [지원하기]가 같은 자리</small></span><span class="pv"><span class="vb dev">dev</span></span><span class="tag h">높음</span></div>
+      <div class="br"><span class="cl"><a class="ic" href="#ms5">MC-1</a></span><span class="bt"><b>완료 화면에서 추가 지원이 끝없이 이어짐</b></span><span class="pv"><span class="vb dev">dev</span></span><span class="tag m">중간</span></div>
+      <div class="br"><span class="cl"><a class="ic" href="#gaps">G-11</a></span><span class="bt"><b>이력서 2개 이상일 때 선택·제출은 미점검</b><small>PC S9-1과 같은 문제가 있는지 확인 필요</small></span><span class="pv"><small>미확인</small></span><span class="tag h">높음</span></div>
+      <div class="bg"><span class="dvb">PC</span><b>PC에서 다른 점</b><small>3건</small></div>
+      <div class="br"><span class="cl"><a class="ic" href="#s9">S9-1</a></span><span class="bt"><b>목록을 펼친 채 다른 이력서를 고르면 기본 이력서로 제출됨</b></span><span class="pv"><span class="vb dev">dev 재현</span><span class="vb prd">PRD 코드 동일</span></span><span class="tag h">높음</span></div>
+      <div class="br"><span class="cl"><a class="ic" href="#s4">S4-1</a></span><span class="bt"><b>지원 팝업이 화면 밖에 열림</b></span><span class="pv"><span class="vb prd">PRD 동일</span></span><span class="tag h">높음</span></div>
+      <div class="br"><span class="cl"><a class="ic" href="#s6">S6-1</a></span><span class="bt"><b>완료 뒤에도 공고가 계속 ‘즉시 지원’</b></span><span class="pv"><span class="vb dev">dev</span></span><span class="tag h">높음</span></div>
+    </div>
+  </div>
+
+  <div class="scen" id="sc-D">
+    <div class="scen-head">
+      <div><h3>D. 홈페이지 지원 공고 <span class="tag na">MO 미점검</span></h3><p>“잡코리아에서 찾고, 기업 사이트에서 지원한다.”</p></div>
+    </div>
+    <div class="path">
+      <span class="chip">공고 [홈페이지 지원]</span><i>→</i><a class="chip warn" href="#s8">안내 없이 외부 사이트</a><i>→</i><span class="chip">기업 절차</span><i>→</i><a class="chip warn" href="#s8">지원현황에 기록 없음</a>
+    </div>
+    <div class="bl-grid scen-grid" style="--cols:120px 1fr 170px 64px">
+      <div class="bg"><span class="dvb mo">MO</span><b>모바일 웹</b><small>1건</small></div>
+      <div class="br"><span class="cl"><a class="ic" href="#gaps">G-13</a></span><span class="bt"><b>MO 홈페이지 지원 화면은 미점검</b><small>PRD MO 지원현황 추천공고가 홈페이지 지원 공고로 채워져 있어 자주 만나는 경로</small></span><span class="pv"><small>미확인</small></span><span class="tag m">중간</span></div>
+      <div class="bg"><span class="dvb">PC</span><b>PC에서 확인한 문제</b><small>2건</small></div>
+      <div class="br"><span class="cl"><a class="ic" href="#s8">H-1</a></span><span class="bt"><b>외부로 나간다는 표시·안내가 없음</b><small>잡코리아 이력서를 쓸 수 있는지도 알 수 없음</small></span><span class="pv"><span class="vb dev">dev</span></span><span class="tag m">중간</span></div>
+      <div class="br"><span class="cl"><a class="ic" href="#s8">H-2</a></span><span class="bt"><b>지원했는지 잡코리아에 남지 않음</b></span><span class="pv"><span class="vb dev">dev</span><span class="vb dev">정책</span></span><span class="tag m">중간</span></div>
+    </div>
+  </div>
+
+  <div class="scen" id="sc-E">
+    <div class="scen-head">
+      <div><h3>E. 지원 후 관리 (확인·취소·재지원)</h3><p>“기업이 봤는지, 잘못 낸 건 고치고 싶다.”</p></div>
+    </div>
+    <div class="path">
+      <a class="chip warn" href="#ms2">② MY · 진입 모달, 지원 상태 없음</a><i>→</i><a class="chip warn" href="#ms6">⑥ 지원현황 · TIP 모달 + 배너</a><i>→</i><a class="chip warn" href="#ms6">[지원취소]</a><i>→</i><a class="chip warn" href="#s9">다시 지원 경로 없음</a><i>→</i><span class="chip">공고에서 재지원</span>
+    </div>
+    <div class="bl-grid scen-grid" style="--cols:120px 1fr 170px 64px">
+      <div class="bg"><span class="dvb mo">MO</span><b>모바일 웹에서 막히는 지점</b><small>4건</small></div>
+      <div class="br"><span class="cl"><a class="ic" href="#ms2">MM-1</a><a class="ic" href="#ms2">MM-2</a></span><span class="bt"><b>MY에서 지원 상태를 볼 수 없고, 들어가자마자 모달이 뜸</b></span><span class="pv"><span class="vb prd">PRD 동일</span></span><span class="tag m">중간</span></div>
+      <div class="br"><span class="cl"><a class="ic" href="#ms6">MV-2</a></span><span class="bt"><b>지원현황에서 같은 요청이 모달·배너로 두 번</b></span><span class="pv"><span class="vb prd">PRD 동일</span></span><span class="tag l">낮음</span></div>
+      <div class="br"><span class="cl"><a class="ic" href="#ms6">MS-1</a></span><span class="bt"><b>지원 목록보다 배너가 먼저 보임</b></span><span class="pv"><span class="vb dev">dev</span></span><span class="tag m">중간</span></div>
+      <div class="br"><span class="cl"><a class="ic" href="#ms6">MS-2</a></span><span class="bt"><b>[지원취소]가 [지원자현황]과 같은 무게</b></span><span class="pv"><span class="vb dev">dev</span></span><span class="tag l">낮음</span></div>
+      <div class="bg"><span class="dvb">PC</span><b>PC에서 다른 점</b><small>3건</small></div>
+      <div class="br"><span class="cl"><a class="ic" href="#s7">S7-1</a></span><span class="bt"><b>지원현황 진입 즉시 TIP 모달</b></span><span class="pv"><span class="vb prd">PRD 동일</span></span><span class="tag m">중간</span></div>
+      <div class="br"><span class="cl"><a class="ic" href="#s7">S7-2</a></span><span class="bt"><b>열람 이후 진행이 안 보임</b></span><span class="pv"><span class="vb dev">dev</span></span><span class="tag m">중간</span></div>
+      <div class="br"><span class="cl"><a class="ic" href="#s9">S9-2~4</a></span><span class="bt"><b>취소 레이어가 화면 밖, 건수 불일치, 다시 지원 경로 없음</b></span><span class="pv"><span class="vb dev">dev</span><small>PRD는 지원 내역 없음</small></span><span class="tag m">중간</span></div>
+    </div>
+  </div>
+</section>
+
+<div class="devwrap">
+<div class="tabs"><div class="pill" role="tablist">
+  <button class="on" data-tab="mo" role="tab">모바일 웹</button>
+  <button data-tab="pc" role="tab">PC 웹</button>
+</div><nav class="stepnav" aria-label="여정 단계"></nav></div>
+
+<div class="panel" id="pc">
+<!-- JOURNEY -->
+<section id="journey">
+  <h2>PC 웹 여정 지도 <small>jts.jobkorea.co.kr</small></h2>
+  <p class="lead">단계를 누르면 해당 분석으로 이동합니다. 점 색은 심각도입니다. <span class="tag h">높음</span> <span class="tag m">중간</span> <span class="tag l">낮음</span> <span class="tag b">정책 불일치·확인</span></p>
+  <div class="journey">
+    <a class="step" href="#s1"><div class="tx"><b>① 회원가입</b><span>/Join/M_Regist</span><div class="dots"><i class="dot m"></i><i class="dot m"></i><i class="dot l"></i></div><em><b>S1-1</b> 가입 완료 후 뒤로가기하면 채워진 가입 폼이 다시 보임</em></div></a>
+    <a class="step" href="#s2"><div class="tx"><b>② 프로필 설정</b><span>인트로 → 3단계</span><div class="dots"><i class="dot h"></i><i class="dot m"></i><i class="dot m"></i><i class="dot m"></i></div><em><b>P-1</b> 뒤로가기 한 번이면 프로필 설정을 잃고, PC에는 다시 들어올 경로가 없음</em></div></a>
+    <a class="step" href="#s3"><div class="tx"><b>③ 가입 직후 메인·MY</b><span>/User/MyPage</span><div class="dots"><i class="dot m"></i><i class="dot m"></i><i class="dot m"></i><i class="dot l"></i></div><em><b>S3-1</b> 가입 직후 다음 할 일이 보이지 않음</em></div></a>
+    <a class="step" href="#s4"><div class="tx"><b>④ 공고 → 지원 팝업</b><span>/Recruit/OnPass</span><div class="dots"><i class="dot h"></i><i class="dot h"></i><i class="dot m"></i></div><em><b>S4-1</b> 팝업이 화면 밖에 열리고 크기가 고정돼, 누르면 반응이 없는 것처럼 보임</em></div></a>
+    <a class="step" href="#s5"><div class="tx"><b>⑤ 이력서 작성</b><span>/resume/write</span><div class="dots"><i class="dot h"></i><i class="dot h"></i><i class="dot m"></i><i class="dot m"></i></div><em><b>S5-1</b> 필수 항목 오류가 한 번에 보이지 않음</em></div></a>
+    <a class="step" href="#s6"><div class="tx"><b>⑥ 제출·완료</b><span>OnPassResult</span><div class="dots"><i class="dot h"></i><i class="dot m"></i><i class="dot m"></i></div><em><b>S6-1</b> 지원 완료 후 공고 화면의 상태가 갱신되지 않음</em></div></a>
+    <a class="step" href="#s7"><div class="tx"><b>⑦ 지원현황</b><span>/User/ApplyMng</span><div class="dots"><i class="dot m"></i><i class="dot m"></i></div><em><b>S7-1</b> 진입 모달과 반복되는 추천이 지원 정보를 가림</em></div></a>
+    <a class="step" href="#s8"><div class="tx"><b>⑧ 홈페이지 지원</b><span>외부 이동</span><div class="dots"><i class="dot m"></i><i class="dot m"></i></div><em><b>H-1</b> 안내 없이 바로 외부 사이트로 이동</em></div></a>
+    <a class="step" href="#s9"><div class="tx"><b>⑨ 선택·취소·재지원</b><span>12/09 추가</span><div class="dots"><i class="dot h"></i><i class="dot m"></i><i class="dot m"></i><i class="dot m"></i><i class="dot l"></i></div><em><b>S9-1</b> 목록을 펼친 채 다른 이력서를 고르고 [지원하기]를 누르면, 막히지 않고 기본 이력서로 제출됨</em></div></a>
+  </div>
+</section>
+
+<!-- S1 -->
+<section class="slide" id="s1">
+  <h2><span class="num">①</span>회원가입 <small>/Join/M_Regist · PC</small></h2>
+<div class="stage">
+<div class="viewer">
+  <div class="shots">
+    <figure><div class="img"><img src="img/q-pc-login.jpg" alt="PC 로그인"></div><figcaption><span class="vb prd">PRD</span> 로그인: [회원가입]이 새 탭으로 열림(보던 화면과 분리)</figcaption></figure>
+    <figure><div class="img"><img src="img/q-pc-join.jpg" alt="PC 가입 입력"></div><figcaption><span class="vb prd">PRD</span> 가입 입력: 소셜 로그인 + 아이디·비밀번호·인적사항·휴대폰 인증</figcaption></figure>
+    <figure><div class="img"><img src="img/01-signup.jpg" alt="회원가입"><i class="mask" style="left:33.5%;top:36.6%;width:3.2%;height:1.6%"></i></div><figcaption><span class="vb dev">dev</span> 가입 후 뒤로가기로 돌아온 폼. 아이디·비밀번호가 채워진 채 다시 보임</figcaption></figure>
+  </div>
+</div>
+<aside class="side">
+  <div class="issues">
+    <div class="issue"><div class="issue-h"><h4><span class="id">S1-1</span>가입 완료 후 뒤로가기하면 채워진 가입 폼이 다시 보임</h4><span class="src">dev</span><span class="tag m">중간</span></div>
+      <p class="now">프로필 인트로에서 뒤로가기하면 가입 폼으로 돌아감. 비밀번호 칸에 <code>autocomplete="new-password"</code>가 없어 Chrome이 저장된 비밀번호를 자동으로 채움.</p>
+      <p class="fix">가입 완료 이동은 <code>location.replace</code>로 처리. 로그인 상태로 가입 페이지에 오면 메인으로 보냄. 입력 칸마다 알맞은 autocomplete 값 지정.</p></div>
+    <div class="issue"><div class="issue-h"><h4><span class="id">S1-2</span>휴대폰 인증 영역이 전송 전부터 모두 펼쳐져 있음</h4><span class="src">dev</span><span class="tag m">중간</span></div>
+      <p class="fix">처음엔 [인증번호 전송]만 보여주고, 전송한 뒤 입력 칸, 남은 시간, [재전송]을 펼침.</p></div>
+    <div class="issue"><div class="issue-h"><h4><span class="id">S1-3</span>문구와 입력 칸 속성</h4><span class="src">dev</span><span class="tag l">낮음</span></div>
+      <p class="now">가입 페이지에 “소셜로 간편하게 <b>로그인</b>하세요”라는 문구. 이메일 칸은 <code>type=text</code>에 최대 30자. 숫자 칸에 inputmode 없음. 구글 버튼만 대체 텍스트 없음. [내용보기]가 체크박스 라벨 안에 있음.</p>
+      <p class="fix"><span class="copy">소셜 계정으로 간편하게 가입하세요</span> 이메일은 <code>type=email</code>, 최대 100자. 숫자 칸은 <code>inputmode=numeric</code>. 구글 버튼에 aria-label 추가. [내용보기]는 라벨 밖으로 분리.</p></div>
+  </div>
+</aside>
+</div>
+</section>
+
+<!-- S2 -->
+<section class="slide" id="s2">
+  <h2><span class="num">②</span>가입 완료 → 프로필 설정 <small>PC·MO 공통 · Figma ①③ 프로필 온보딩</small></h2>
+<div class="stage">
+<div class="viewer">
+  <div class="shots tall">
+    <figure><div class="img"><img src="img/f1-intro.png" alt="인트로"></div><figcaption><span class="vb dev">Figma</span> 인트로</figcaption></figure>
+    <figure><div class="img"><img src="img/f2-career.png" alt="1단계"></div><figcaption><span class="vb dev">Figma</span> 1/3 신입·경력</figcaption></figure>
+    <figure><div class="img"><img src="img/f3-job.png" alt="2단계"></div><figcaption><span class="vb dev">Figma</span> 2/3 직무(대분류만)</figcaption></figure>
+    <figure><div class="img"><img src="img/f4-region.png" alt="3단계"></div><figcaption><span class="vb dev">Figma</span> 3/3 지역</figcaption></figure>
+    <figure><div class="img"><img src="img/f5-done.png" alt="완료"></div><figcaption><span class="vb dev">Figma</span> 완료: 경력 불러오기 유도</figcaption></figure>
+  </div>
+</div>
+<aside class="side">
+  <p class="lead">가입하면 3단계 프로필 설정이 나옵니다: 신입·경력 → 직무 → 지역. 점검 계정은 인트로에서 뒤로가기를 눌러, 아래 화면은 Figma 기준입니다.</p>
+  <div class="bl-grid sm" style="--cols:110px 1fr 1fr;margin-bottom:12px">
+      <div class="ph"><span>프로필 설정 결과</span><span>MY · 내 프로필</span><span>이력서</span></div>
+      <div class="br"><span class="tx k">3단계 모두 완료</span><span class="tx">반영</span><span class="tx">반영. 이력서 현황에 <b>미완성 이력서</b>로 생김</span></div>
+      <div class="br"><span class="tx k">중간에 나감</span><span class="tx">반영 안 됨</span><span class="tx">반영 안 됨. 이력서 작성 전 상태</span></div>
+    </div>
+  <div class="issues">
+    <div class="issue" data-shot="0"><div class="issue-h"><h4><span class="id">P-1</span>뒤로가기 한 번이면 프로필 설정을 잃고, PC에는 다시 들어올 경로가 없음</h4><span class="src">dev·정책</span><span class="tag h">높음</span></div>
+      <p class="now">인트로에서 뒤로가기하면 가입 폼으로 돌아감. 정책(MY 진입 레이어)상 이력서가 없는 회원을 프로필 시작 화면으로 다시 보내는 규칙은 MO에만 있음(7일에 1회). PC는 가입 직후 한 번뿐.</p>
+      <p class="fix">인트로의 뒤로가기는 ‘나중에 하기’로 처리(메인 이동). PC에도 같은 재진입 규칙을 두거나, MY의 “신입인가요, 경력인가요?” 영역이 같은 3단계를 열게 함.</p></div>
+    <div class="issue" data-shot="1"><div class="issue-h"><h4><span class="id">P-2</span>중간에 나가면 입력한 값이 하나도 남지 않음</h4><span class="src">dev(PD 확인)</span><span class="tag m">중간</span></div>
+      <p class="now">1·2단계를 입력하고 나가도 프로필과 이력서 모두 반영되지 않음. 다시 들어와도 처음부터 해야 함.</p>
+      <p class="fix">단계마다 저장. 다시 들어오면 마지막 단계부터 이어서 진행.</p></div>
+    <div class="issue" data-shot="2"><div class="issue-h"><h4><span class="id">P-3</span>완료하면 미완성 이력서가 생기지만, 이후 화면에서 이어 쓰라는 안내가 없음</h4><span class="src">dev·정책</span><span class="tag m">중간</span></div>
+      <p class="now">입사지원 창은 정책상 <b>작성을 마친 이력서만</b> 보여줌. 프로필 지원을 받지 않는 공고라면 미완성 이력서가 있어도 “이력서 없음”과 같은 화면(직접 작성 / 파일로 추가)이 나옴. 또 프로필 직무는 대분류만 고르는데, 이력서 희망직무는 직무까지 골라야 하는 필수 항목이라 다시 골라야 할 가능성이 큼.</p>
+      <p class="fix">지원 창에서 <span class="copy">작성 중인 이력서가 있습니다. 이어서 작성하면 바로 지원할 수 있습니다.</span> [이어서 작성]. 이력서를 열면 프로필에서 가져온 값을 표시하고 빈 필수 항목만 물음.</p></div>
+    <div class="issue" data-shot="4"><div class="issue-h"><h4><span class="id">P-4</span>완료 화면의 다음 행동이 신입에게 맞지 않고, 보던 공고로 돌아가는 길이 없음</h4><span class="src">Figma</span><span class="tag m">중간</span></div>
+      <p class="fix">신입·경력에 따라 버튼을 나눔(신입: 학력 입력). 가입 전에 보던 공고가 있으면 [보던 공고로 돌아가기]를 둠. “포지션 제안 00% 더”와 “##개 기업” 수치가 작을 때의 대체 문구도 정함.</p></div>
+  </div>
+</aside>
+</div>
+</section>
+
+<!-- S3 -->
+<section class="slide" id="s3">
+  <h2><span class="num">③</span>가입 직후 메인 · MY <small>/ · /User/MyPage</small></h2>
+<div class="stage">
+<div class="viewer">
+  <div class="shots">
+    <figure><div class="img"><img src="img/02-main-empty.jpg" alt="02-main-empty.jpg"></div><figcaption><span class="vb dev">dev</span> 가입 직후 메인: 이력서 없는 신규 회원</figcaption></figure>
+    <figure><div class="img"><img src="img/03-mypage-new.png" alt="MY 신규"></div><figcaption><span class="vb dev">dev</span> 이력서 없음: 같은 질문이 말풍선과 상자에 중복, 행동 후보 6개 이상</figcaption></figure>
+    <figure><div class="img"><img src="img/15-mypage-after.png" alt="MY 작성 후"></div><figcaption><span class="vb dev">dev</span> 이력서 작성 후: 인사말이 “고등학교 미만 졸업했어요”로 바뀜</figcaption></figure>
+    <figure><div class="img"><img src="img/q-pc-main.png" alt="q-pc-main.png"></div><figcaption><span class="vb prd">PRD</span> 메인(로그인): AI 추천과 맞춤 정보</figcaption></figure>
+    <figure><div class="img"><img src="img/p4-pc-mypage.jpg" alt="PRD PC MY"></div><figcaption><span class="vb prd">PRD</span> PC MY: 이력서 90% 완성인데 말풍선은 “어떤 분야에서 일하고 싶으세요?”</figcaption></figure>
+    <figure><div class="img"><img src="img/14-main-modal.jpg" alt="메인 모달"></div><figcaption><span class="vb dev">dev</span> 지원 후 메인에 다시 오자 광고 모달이 뜸</figcaption></figure>
+  </div>
+</div>
+<aside class="side">
+  <div class="issues">
+    <div class="issue" data-shot="1"><div class="issue-h"><h4><span class="id">S3-1</span>가입 직후 다음 할 일이 보이지 않음</h4><span class="src">dev</span><span class="tag m">중간</span></div>
+      <p class="now">메인 맨 위를 게임 광고와 이벤트 띠가 차지함. 개인화 영역(“10초 컷! 공고 추천 받기”)은 아래쪽 회색 박스에 있음. MY에는 이력서 0%, 미완성 배지, 스킬, 구직 선호도, 경력 불러오기, AI 알림 등 행동 후보가 흩어져 있음. 12/7 점검에서도 MY의 할 일이 콘텐츠(취업톡톡, 모의고사, 툴)에 묻힘.</p>
+      <p class="fix">신규 회원에게는 대표 행동 하나(이력서 시작)를 맨 위에 둠. 이미 입력한 값을 다시 묻는 말풍선은 띄우지 않음.</p></div>
+    <div class="issue" data-shot="2"><div class="issue-h"><h4><span class="id">S3-2</span>학력이 낮으면 인사말에 그대로 드러남</h4><span class="src">정책</span><span class="tag m">중간</span></div>
+      <p class="now">정책의 맞춤 인사 규칙(회사 → 대학 → 고교 → 고교 미만)대로 동작함. 고교 미만·검정고시도 대표 문구가 됨.</p>
+      <p class="fix">정책 재검토: 고교 미만·검정고시는 기본 인사를 유지하거나, 희망직무 기반 문구를 씀.</p></div>
+    <div class="issue" data-shot="1"><div class="issue-h"><h4><span class="id">S3-3</span>디자인과 동작 불일치</h4><span class="src">dev</span><span class="tag l">낮음</span></div>
+      <p class="now">메인·공고는 새 디자인인데 MY·지원현황·지원 팝업은 예전 디자인. 헤더 이름 옆 ⌄ 아이콘은 메뉴가 열릴 것 같지만 누르면 바로 MY로 이동. 같은 이력서의 날짜가 화면마다 다름(12/7 점검: 이력서 관리 08.11 / 지원 팝업 10.07 저장 / MY ‘2달전’).</p></div>
+    <div class="issue" data-shot="4"><div class="issue-h"><h4><span class="id">C-4</span>MY 말풍선이 이력서 상태와 맞지 않고, 안내가 한 화면에 겹침</h4><span class="src prd">실서버(PRD)</span><span class="tag m">중간</span></div>
+      <p class="now">이력서 90% 완성 계정에도 “어떤 분야에서 일하고 싶으세요?”. 말풍선·배너·포지션 제안 레이어가 동시에 뜸(<a href="#check">C-4</a>).</p></div>
+  </div>
+</aside>
+</div>
+</section>
+
+<!-- S4 -->
+<section class="slide" id="s4">
+  <h2><span class="num">④</span>공고 → 지원 팝업 <small>/Recruit/GI_Read → /Recruit/OnPass</small></h2>
+<div class="stage">
+<div class="viewer">
+  <div class="shots">
+    <figure><div class="img"><img src="img/p1-pc-gi.jpg" alt="PRD PC 공고"></div><figcaption><span class="vb prd">PRD</span> PC 공고: [즉시 지원]을 누르면 534×884 고정 팝업, top=1703 좌표로 열기 요청</figcaption></figure>
+    <figure><div class="img"><img src="img/04-job-detail.jpg" alt="공고 상세"></div><figcaption><span class="vb dev">dev</span> [즉시 지원] 옆에 [핵심 역량 분석 후 지원 준비하기]</figcaption></figure>
+    <figure><div class="img"><img src="img/05-onpass-noresume.jpg" alt="지원 팝업 이력서 없음"><i class="mask" style="left:6.2%;top:44.5%;width:10.5%;height:6.8%"></i></div><figcaption><span class="vb dev">dev</span> 이력서 없음: 상태 안내 없이 [지원하기]가 활성화돼 있음</figcaption></figure>
+    <figure><div class="img"><img src="img/11-onpass-withresume.jpg" alt="지원 팝업 이력서 있음"><i class="mask" style="left:6.2%;top:52.8%;width:10.5%;height:6.8%"></i></div><figcaption><span class="vb dev">dev</span> 이력서 있음: 기본 이력서가 자동으로 선택됨</figcaption></figure>
+    <figure><div class="img"><img src="img/p2-pc-onpass.png" alt="PRD PC 지원 창"></div><figcaption><span class="vb prd">PRD</span> PC 지원 창(팝업 폭 534px로 재현): 구성은 dev와 같음</figcaption></figure>
+    <figure><div class="img"><img src="img/q-pc-onpass-list.png" alt="q-pc-onpass-list.png"></div><figcaption><span class="vb prd">PRD</span> [변경 3]으로 펼침: 고른 이력서는 [변경하기]를 눌러야 확정</figcaption></figure>
+  </div>
+</div>
+<aside class="side">
+  <div class="issues">
+    <div class="issue" data-shot="2"><div class="issue-h"><h4><span class="id">S4-1</span>팝업이 화면 밖에 열리고 크기가 고정돼, 누르면 반응이 없는 것처럼 보임</h4><span class="src">dev</span><span class="src prd">PRD 동일</span><span class="tag h">높음</span></div>
+      <p class="now"><code>window.open(…, "width=534,height=884,scrollbars=no,resizable=no,left=-1131")</code>. 모니터 구성에 따라 창이 화면 밖에 뜸. 높이 884px 고정이라 작은 화면에서는 [지원하기]가 잘릴 수 있음. 다시 열 때는 550×692로 크기가 다름. 팝업 차단 환경에서도 무반응으로 보임(12/7 점검).</p>
+      <p class="fix">공고 화면 안의 레이어(사이드 시트)로 전환. 단기적으로는 중앙 좌표로 열고 <code>scrollbars=yes, resizable=yes</code>.</p>
+      <p class="prdn"><b>PRD</b> 팝업 값(width=534, height=884, scrollbars=no, resizable=no, top=1703)이 dev와 같음.</p></div>
+    <div class="issue" data-shot="2"><div class="issue-h"><h4><span class="id">S4-3</span>이력서가 없다는 안내가 없음</h4><span class="src">dev</span><span class="tag h">높음</span></div>
+      <p class="now">[직접 작성]과 [파일로 추가] 버튼만 있고 [지원하기]는 활성화돼 있음. 누르면 그제야 “이력서를 먼저 작성해 주세요.” 알림. 정책상 “상세 이력서가 필요한 공고입니다.” 안내는 원픽 공고에만 나옴. 미완성 이력서(프로필 완료로 생긴 것 포함)가 있어도 같은 화면.</p>
+      <p class="fix"><span class="copy">등록된 이력서가 없습니다. 이력서를 작성하면 이 공고에 바로 지원할 수 있습니다.</span> 이력서가 없는 동안 [지원하기]는 비활성.</p></div>
+    <div class="issue" data-shot="1"><div class="issue-h"><h4><span class="id">S4-4</span>지원 버튼이 여러 곳에 흩어져 있고, ‘지원 준비하기’로 빠지는 경로가 있음</h4><span class="src">dev</span><span class="tag m">중간</span></div>
+      <p class="now">‘즉시 지원’ 버튼이 페이지에 22개(본문, 오른쪽 카드, 추천 카드). 메인 버튼 바로 아래에 [핵심 역량 분석 후 지원 준비하기]가 있어 지원 직전에 빠지는 경로가 됨. 첨부파일이 많으면 지원 팝업이 체크박스 56개로 펼쳐짐(12/7).</p>
+      <p class="fix">이력서가 없으면 메인 버튼을 [이력서 작성하고 지원하기]로 바꿈. 추천 카드 버튼에는 공고명이 들어간 aria-label. 첨부파일은 최근 사용·유형별로 접어서 보여줌.</p></div>
+  </div>
+</aside>
+</div>
+</section>
+
+<!-- S5 -->
+<section class="slide" id="s5">
+  <h2><span class="num">⑤</span>이력서 작성 <small>[직접 작성] → 새 창 /User/Resume/Write?from=Recruit</small></h2>
+<div class="stage">
+<div class="viewer">
+  <div class="shots">
+    <figure><div class="img"><img src="img/06-resume-validation1.jpg" alt="1차 검증"></div><figcaption><span class="vb dev">dev</span> 1회차: 희망직무·학력 오류만 표시</figcaption></figure>
+    <figure><div class="img"><img src="img/08-resume-validation2.jpg" alt="2차 검증"></div><figcaption><span class="vb dev">dev</span> 2회차: 그제야 지역 오류, 토스트 겹침</figcaption></figure>
+    <figure><div class="img"><img src="img/07-job-modal-count.jpg" alt="07-job-modal-count.jpg"></div><figcaption><span class="vb dev">dev</span> 희망직무 모달: 칩은 2개인데 카운트는 1</figcaption></figure>
+    <figure><div class="img"><img src="img/09-region-modal.jpg" alt="지역 모달"></div><figcaption><span class="vb dev">dev</span> 같은 항목이 지역 / 근무지 / 희망지역으로 불림</figcaption></figure>
+    <figure><div class="img"><img src="img/10-resume-complete.jpg" alt="작성 완료"></div><figcaption><span class="vb dev">dev</span> 작성 완료: 지원하던 공고로 이어줌 (좋은 점)</figcaption></figure>
+  </div>
+</div>
+<aside class="side">
+  <div class="issues">
+    <div class="issue" data-shot="0"><div class="issue-h"><h4><span class="id">S5-1</span>필수 항목 오류가 한 번에 보이지 않음</h4><span class="src">dev</span><span class="tag h">높음</span></div>
+      <p class="now">1회차에는 희망직무·학력만 표시됨. 목차에는 희망근무조건에도 빨간 점이 있지만 본문 오류는 없음. 2회차에 지역 오류가 나와 [작성 완료]를 3번 누름. 희망근무조건 제목에는 필수 표시(*)가 없음.</p>
+      <p class="fix">한 번 누르면 모든 필수 항목 오류를 표시하고 첫 오류 위치로 스크롤. <span class="copy">필수 항목 3개를 입력해 주세요.</span></p></div>
+    <div class="issue" data-shot="4"><div class="issue-h"><h4><span class="id">S5-2</span>작성 완료 후 지원 팝업을 한 번 더 거쳐야 함</h4><span class="src">dev</span><span class="tag h">높음</span></div>
+      <p class="now">[공고 지원하기]를 누르면 지원 팝업이 다시 열리고(크기 550×692), 거기서 [지원하기]를 또 눌러야 함.</p>
+      <p class="fix">작성 완료 화면에서 확인 모달 하나(공고, 이력서, 연락처 요약)로 지원을 끝냄.</p></div>
+    <div class="issue" data-shot="3"><div class="issue-h"><h4><span class="id">S5-3</span>지원 중이라는 맥락이 없고, 용어와 개수 표시가 어긋남</h4><span class="src">dev</span><span class="tag m">중간</span></div>
+      <p class="now">새 창 상단에 지원하던 공고 정보가 없음. 지역·근무지·희망지역이 섞여 쓰임. 희망직무 칩은 2개인데 카운트는 “1”.</p>
+      <p class="fix">상단에 지원 중인 공고를 띠로 표시. 용어는 ‘희망 근무지역’으로 통일. 상위 분류 칩과 직무 칩의 모양을 구분.</p></div>
+    <div class="issue"><div class="issue-h"><h4><span class="id">S5-4</span>섹션 순서 · 겹치는 항목은 MO와 같음</h4><span class="src">dev</span><span class="tag m">중간</span></div>
+      <p class="now">PC 오른쪽 목차도 같은 12개 순서(희망근무조건이 마지막). 분석과 제안은 <a href="#ms4">MO ④ MR-3~5</a>.</p></div>
+  </div>
+</aside>
+</div>
+</section>
+
+<!-- S6 -->
+<section class="slide" id="s6">
+  <h2><span class="num">⑥</span>제출 · 지원 완료 <small>/Recruit/OnPass/OnPassResult</small></h2>
+<div class="stage">
+<div class="viewer">
+  <div class="shots">
+    <figure><div class="img"><img src="img/12-result-empty.jpg" alt="완료 추천 없음"></div><figcaption><span class="vb dev">dev</span> A: “추가 지원하세요!” 아래에 “추천드릴 공고가 없습니다”</figcaption></figure>
+    <figure><div class="img"><img src="img/13-result-list.jpg" alt="완료 추천 목록"></div><figcaption><span class="vb dev">dev</span> B: 방금 지원한 ‘진행중 공고’가 추천 목록에 다시 나옴</figcaption></figure>
+    <figure><div class="img"><img src="img/r-pc-complete.jpg" alt="PC 지원 완료"></div><figcaption><span class="vb dev">프로토타입</span> 지원 완료 팝업: 우측 상단 [지원현황]과 추가 지원 목록</figcaption></figure>
+    <figure><div class="img"><img src="img/r-pc-applymng.jpg" alt="PC 완료 후 지원현황"></div><figcaption><span class="vb dev">프로토타입</span> [지원현황]을 누르면 팝업을 연 페이지가 지원현황으로 바뀜</figcaption></figure>
+  </div>
+</div>
+<aside class="side">
+  <div class="issues">
+    <div class="issue" data-shot="1"><div class="issue-h"><h4><span class="id">S6-1</span>지원 완료 후 공고 화면의 상태가 갱신되지 않음</h4><span class="src">dev(12/7)·정책</span><span class="tag h">높음</span></div>
+      <p class="now">완료 창이 떠 있는 동안 뒤의 공고는 계속 ‘즉시 지원’으로 활성화돼 있고, 다시 누르면 “이미 지원한 공고입니다” 알림이 뜸. 완료 창 안에 닫기 버튼이 없어 브라우저 창을 직접 닫아야 함. 정책은 창을 닫으면 공고를 새로 고친다고 적혀 있음.</p>
+      <p class="fix">제출 즉시 공고 화면의 버튼을 ‘지원완료’로 갱신(<code>postMessage</code> 등 활용). 완료 화면에 [닫기] 버튼 추가.</p></div>
+    <div class="issue" data-shot="0"><div class="issue-h"><h4><span class="id">S6-2</span>완료 화면에 접수 요약이 없고, 추가 지원이 끝없이 이어짐</h4><span class="src">dev</span><span class="tag m">중간</span></div>
+      <p class="now">“지원완료 되었습니다” 한 줄뿐임. 동시지원 결과 화면에도 같은 추천과 [추가지원]이 다시 나와 끝나는 지점이 불분명함(12/7). [지원현황]을 누르면 새 탭이 열리고 완료 창은 그대로 남음.</p>
+      <p class="fix"><span class="copy">[기업명] 공고명에 ‘{이력서 제목}’으로 지원했습니다. 기업이 열람하면 알려드립니다.</span> 동시지원 결과 화면에서는 추천을 빼고 [지원현황 보기]와 [닫기]만 둠.</p></div>
+    <div class="issue" data-shot="1"><div class="issue-h"><h4><span class="id">S6-3</span>방금 지원한 공고가 추가 지원 추천에 나옴</h4><span class="src">dev</span><span class="tag m">중간</span></div>
+      <p class="fix">이미 지원한 공고는 추천에서 제외(정책상 제외 대상은 헤드헌팅·스크랩 공고뿐이라 규칙 추가 필요). 추천이 없으면 이 영역의 제목을 숨김.</p></div>
+  </div>
+</aside>
+</div>
+</section>
+
+<!-- S7 -->
+<section class="slide" id="s7">
+  <h2><span class="num">⑦</span>지원현황 <small>/User/ApplyMng</small></h2>
+<div class="stage">
+<div class="viewer">
+  <div class="shots">
+    <figure><div class="img"><img src="img/p3-pc-applymng.jpg" alt="PRD PC 지원현황"></div><figcaption><span class="vb prd">PRD</span> PC 지원현황: 들어가자마자 TIP 모달 “이력서를 수정한 지 벌써 400일”</figcaption></figure>
+    <figure><div class="img"><img src="img/q-pc-applymng.png" alt="q-pc-applymng.png"></div><figcaption><span class="vb prd">PRD</span> TIP 모달을 닫은 화면(지원 0건)</figcaption></figure>
+    <figure><div class="img"><img src="img/17-applymng-list.jpg" alt="목록"></div><figcaption><span class="vb dev">dev</span> 지원 건마다 거의 같은 ‘유사한 추천공고 30건’이 붙음</figcaption></figure>
+  </div>
+</div>
+<aside class="side">
+  <div class="issues">
+    <div class="issue" data-shot="0"><div class="issue-h"><h4><span class="id">S7-1</span>진입 모달과 반복되는 추천이 지원 정보를 가림</h4><span class="src">dev</span><span class="src prd">PRD 동일</span><span class="tag m">중간</span></div>
+      <p class="fix">지원현황에서는 모달을 띄우지 않고 닫을 수 있는 배너로 바꿈. 추천은 목록 아래에 한 번만 보여줌.</p>
+      <p class="prdn"><b>PRD</b> 진입 즉시 TIP 모달이 같게 뜸. 모달은 “수정한 지 400일”인데 PC 지원 창은 같은 이력서 저장일을 오늘로 표시(<a href="#check">C-9</a>).</p></div>
+    <div class="issue" data-shot="2"><div class="issue-h"><h4><span class="id">S7-2</span>열람 이후 진행 상황을 알 수 없음</h4><span class="src">dev(12/7)</span><span class="tag m">중간</span></div>
+      <p class="now">상태가 ‘지원완료 / 진행중(~12/25) / 미열람’ 세 칸에 나뉘어 있음. 마감일은 공고명에도 있어 중복됨. 열람 다음 단계(서류 결과 등)가 보이지 않아 재방문 동기가 약함. [지원취소]는 마감 공고에도 늘 보임.</p>
+      <p class="fix">‘지원 → 열람 → 결과’를 한 줄 진행 표시로 합침. [지원취소]는 더보기 메뉴로 옮김.</p></div>
+  </div>
+</aside>
+</div>
+</section>
+
+<!-- S8 -->
+<section class="slide" id="s8">
+  <h2><span class="num">⑧</span>홈페이지 지원 공고 <small>[홈페이지 지원] → /List_GI/GIB_Read_homepage_Link.asp → 외부</small></h2>
+<div class="stage">
+<div class="viewer">
+  <div class="shots">
+    <figure><div class="img"><img src="img/q-pc-homepage-gi.png" alt="PC 홈페이지 지원 공고"></div><figcaption><span class="vb prd">PRD</span> [홈페이지 지원] 버튼 하나, 외부로 나간다는 표시 없음</figcaption></figure>
+    <figure><div class="img"><img src="img/q-pc-homepage-login.png" alt="PC 홈페이지 지원 로그인"></div><figcaption><span class="vb prd">PRD</span> 비로그인으로 누르면 외부 이동 전에 로그인 팝업이 먼저 뜸</figcaption></figure>
+    <figure><div class="img"><img src="img/18-homepage-detail.jpg" alt="홈페이지 지원 공고"></div><figcaption><span class="vb dev">dev</span> [홈페이지 지원] 하나만 있고 외부 이동 표시가 없음</figcaption></figure>
+  </div>
+</div>
+<aside class="side">
+  <div class="issues">
+    <div class="issue"><div class="issue-h"><h4><span class="id">H-1</span>안내 없이 바로 외부 사이트로 이동</h4><span class="src">dev</span><span class="tag m">중간</span></div>
+      <p class="now">새 탭에서 기업 홈페이지로 바로 넘어감. 옆의 ‘경기도 중소기업’ 탭에는 외부 아이콘이 있는데 이 버튼에는 없음. 잡코리아 이력서를 쓸 수 있는지도 알 수 없음.</p>
+      <p class="fix">외부 아이콘 추가. <span class="copy">기업 홈페이지에서 지원이 진행됩니다.</span> 안내 시트에 [홈페이지로 이동]과 [이력서 PDF 받기]를 둠.</p></div>
+    <div class="issue"><div class="issue-h"><h4><span class="id">H-2</span>지원 기록이 남지 않음</h4><span class="src">정책</span><span class="tag m">중간</span></div>
+      <p class="now">정책상 누른 기록만 남고 지원현황에는 나오지 않음. 사용자는 홈페이지로 지원한 공고를 따로 관리해야 함.</p>
+      <p class="fix">공고 화면으로 돌아오면 확인 시트를 띄움. <span class="copy">홈페이지에서 지원을 마치셨나요?</span> [지원했어요]를 누르면 지원현황에 ‘홈페이지 지원’으로 기록.</p></div>
+  </div>
+</aside>
+</div>
+</section>
+
+
+<section class="slide" id="s9">
+  <h2><span class="num">⑨</span>이력서 선택 · 지원 취소 · 재지원 <small>/Recruit/OnPass · /User/ApplyMng · 12/09 추가 점검</small></h2>
+<div class="stage">
+<div class="viewer">
+  <div class="shots">
+    <figure><div class="img"><img src="img/23-resume-select.png" alt="이력서 선택"></div><figcaption><span class="vb dev">dev</span> 이력서 2개: [변경 2]로 펼치면 선택한 이력서가 위 카드와 목록에 두 번 보임</figcaption></figure>
+    <figure><div class="img"><img src="img/19-cancel-layer.png" alt="지원취소 레이어"></div><figcaption><span class="vb dev">dev</span> [지원취소]를 누르면 레이어가 페이지 맨 아래(푸터 밑)에 열림</figcaption></figure>
+    <figure><div class="img"><img src="img/20-cancel-counts.png" alt="취소 후 건수"></div><figcaption><span class="vb dev">dev</span> 취소 직후: 지원완료 1 · 미열람 2 · 지원취소 1 (미열람에 취소 건 포함), TIP 모달이 매번 다시 뜸</figcaption></figure>
+    <figure><div class="img"><img src="img/21-cancel-list.png" alt="취소 후 목록"></div><figcaption><span class="vb dev">dev</span> 취소한 건에는 [내역삭제]만 있고, 같은 공고가 위 지원 건의 추천 1순위로 나옴</figcaption></figure>
+    <figure><div class="img"><img src="img/22-resume-complete-stale.png" alt="작성 완료 맥락"></div><figcaption><span class="vb dev">dev</span> 이력서 관리에서 완성했는데, 전에 열었던 공고로 [공고 지원하기]를 안내</figcaption></figure>
+  </div>
+</div>
+<aside class="side">
+  <div class="issues">
+    <div class="issue" data-shot="0"><div class="issue-h"><h4><span class="id">S9-1</span>목록을 펼친 채 다른 이력서를 고르고 [지원하기]를 누르면, 막히지 않고 기본 이력서로 제출됨</h4><span class="src">dev</span><span class="src prd">PRD 동일</span><span class="tag h">높음</span></div>
+      <p class="now">[변경 2]로 목록을 펼치고 ‘비교용 이력서 2’를 누른 뒤 [변경하기] 없이 [지원하기]를 누르자 바로 지원 완료. 접수된 이력서는 기본 이력서(완료 URL의 이력서 번호로 확인). 정책은 펼친 채 지원하면 “이력서 선택을 완료해 주세요.”로 막아야 함. 사용자는 고른 이력서로 냈다고 믿게 됨. 1회 재현, 라디오 선택 상태는 추가 재현으로 확인 필요.</p>
+      <p class="fix">[변경하기] 단계를 없애고 라디오를 누르는 즉시 선택 확정. 최소한 펼친 상태에서는 [지원하기]를 비활성. 완료 화면에 제출한 이력서 제목 표시.</p>
+      <p class="prdn"><b>PRD</b> 지원 창 스크립트(OnPass_v2.js)가 dev와 글자 수·해시까지 같음 → PRD에서도 같은 동작일 가능성이 높음. 제출은 하지 않아 PRD 재현은 안 함.</p></div>
+    <div class="issue" data-shot="1"><div class="issue-h"><h4><span class="id">S9-2</span>지원취소 레이어가 화면 밖에 열림</h4><span class="src">dev</span><span class="tag m">중간</span></div>
+      <p class="now">목록 중간의 [지원취소]를 누르면 화면만 어두워지고, 레이어는 페이지 맨 아래에 있어 스크롤해야 보임. 사유는 드롭다운에서 골라야 하고 ‘기타’는 30자 입력.</p>
+      <p class="fix">화면 가운데 고정(fixed) 모달로 열기. 사유는 버튼형 선택지로 한 번에 노출.</p></div>
+    <div class="issue" data-shot="2"><div class="issue-h"><h4><span class="id">S9-3</span>취소 후 상단 건수가 맞지 않음</h4><span class="src">dev</span><span class="tag m">중간</span></div>
+      <p class="now">지원 2건 중 1건 취소 → 지원완료 1, 열람 0, <b>미열람 2</b>, 지원취소 1. 취소한 건이 미열람에 계속 잡힘. 재지원하면 취소 내역은 목록과 건수에서 모두 사라짐(지원완료 2 · 미열람 2 · 지원취소 0).</p>
+      <p class="fix">미열람은 ‘지원완료 중 미열람’으로 계산. 정책에 재지원 시 취소 이력 처리(숨김/병합)를 명시.</p></div>
+    <div class="issue" data-shot="3"><div class="issue-h"><h4><span class="id">S9-4</span>‘수정해서 다시 지원’ 사유를 골라도 다시 지원할 길이 없음</h4><span class="src">dev</span><span class="tag m">중간</span></div>
+      <p class="now">취소한 건에는 [내역삭제]만 있음. 공고뷰도 일반 [즉시 지원] 그대로이고, 지원 창은 “입사지원 이력이 있는 기업입니다”만 표시(취소했다는 맥락 없음). 재지원 자체는 정상 동작.</p>
+      <p class="fix">사유가 ‘수정해서 다시 지원’이면 취소 직후 [이력서 수정하기] → [다시 지원하기]로 이어줌. 취소 건 행에도 [다시 지원] 버튼.</p></div>
+    <div class="issue" data-shot="4"><div class="issue-h"><h4><span class="id">S9-5</span>이력서 작성 완료 화면이 지난 공고 맥락을 끌고 옴</h4><span class="src">dev</span><span class="tag l">낮음</span></div>
+      <p class="now">이력서 관리의 [완성하기]로 들어가 완료했는데 “지금 ‘공고 지원하기’로 바로 지원할 수 있어요. [지원용(직접)] 이력서 확인용”이 나옴. 이 공고는 앞서 지원 창만 열어본 공고.</p>
+      <p class="fix">지원 흐름에서 들어온 경우에만 공고를 안내하고, 그 외에는 [이력서 보기]·[맞춤 공고 보기].</p></div>
+  </div>
+</aside>
+</div>
+</section>
+
+</div><!-- /pc -->
+
+<div class="panel on" id="mo">
+<!-- MO JOURNEY -->
+<section id="mjourney">
+  <h2>모바일 웹 여정 지도 <small>mts.jobkorea.co.kr · 390px 기준 캡처</small></h2>
+  <p class="lead">단계를 누르면 해당 분석으로 이동합니다. 점 색은 심각도입니다. <span class="tag h">높음</span> <span class="tag m">중간</span> <span class="tag l">낮음</span> <span class="tag b">정책 불일치·확인</span></p>
+  <div class="journey mo">
+    <a class="step" href="#ms1"><div class="tx"><b>① 가입·프로필</b><span>Figma 기준</span><div class="dots"><i class="dot m"></i></div><em><b>MP-1</b> MO는 다시 들어올 기회가 있지만, 입력값은 이어지지 않음</em></div></a>
+    <a class="step" href="#ms2"><div class="tx"><b>② 메인·MY</b><span>/textuser/mypage</span><div class="dots"><i class="dot m"></i><i class="dot m"></i><i class="dot l"></i></div><em><b>MM-1</b> MY에 들어오자마자 레이어 두 개가 겹침</em></div></a>
+    <a class="step" href="#ms3"><div class="tx"><b>③ 공고 → 입사지원</b><span>/Recruit/OnPass</span><div class="dots"><i class="dot h"></i></div><em><b>MA-1</b> 같은 자리를 두 번 누르면 확인 없이 제출됨</em></div></a>
+    <a class="step" href="#ms4"><div class="tx"><b>④ 이력서 작성</b><span>/resume/write</span><div class="dots"><i class="dot m"></i><i class="dot m"></i><i class="dot m"></i><i class="dot l"></i></div><em><b>MR-1</b> 섹션 12개가 가로 탭으로 이어지고, 필수 항목이 어디까지인지 안 보임</em></div></a>
+    <a class="step" href="#ms5"><div class="tx"><b>⑤ 지원 완료</b><span>12/7 점검 · 프로토타입 캡처</span><div class="dots"><i class="dot m"></i></div><em><b>MC-1</b> 완료 화면에서 추가지원이 끝없이 이어짐</em></div></a>
+    <a class="step" href="#ms6"><div class="tx"><b>⑥ 지원현황</b><span>/textuser/applymng</span><div class="dots"><i class="dot m"></i><i class="dot l"></i><i class="dot l"></i></div><em><b>MS-1</b> 지원 목록보다 배너가 먼저 보임</em></div></a>
+    <a class="step" href="#ms7"><div class="tx"><b>⑦ 이력서 관리</b><span>/textuser/resume</span><div class="dots"><i class="dot m"></i></div><em><b>MV-1</b> 프로필로 생긴 미완성 이력서의 다음 행동이 약함</em></div></a>
+  </div>
+</section>
+
+<section class="slide" id="ms1">
+  <h2><span class="num">①</span>가입 · 프로필 설정 <small>PC와 같은 3단계 (<a href="#s2">PC ② 참고</a>)</small></h2>
+<div class="stage">
+<div class="viewer">
+  <div class="shots phone">
+    <figure><div class="img"><img src="img/q-mo-login.jpg" alt="MO 로그인"></div><figcaption><span class="vb prd">PRD</span> 로그인: 하단 [개인 회원가입]으로 가입 시작</figcaption></figure>
+    <figure><div class="img"><img src="img/q-mo-join.jpg" alt="MO 가입 방법 선택"></div><figcaption><span class="vb prd">PRD</span> 가입 방법 선택: 소셜 4종 또는 [개인회원 가입하기]</figcaption></figure>
+    <figure><div class="img"><img src="img/q-mo-join-form.jpg" alt="MO 가입 입력"></div><figcaption><span class="vb prd">PRD</span> 가입 입력: 아이디·비밀번호·이름·생년월일·성별·이메일·휴대폰 인증을 한 화면에서</figcaption></figure>
+    <figure><div class="img"><img src="img/f1-intro.png" alt="인트로"></div><figcaption><span class="vb dev">Figma</span> 인트로 (Figma)</figcaption></figure>
+    <figure><div class="img"><img src="img/f2-career.png" alt="1단계"></div><figcaption><span class="vb dev">Figma</span> 1/3 신입·경력</figcaption></figure>
+    <figure><div class="img"><img src="img/f3-job.png" alt="2단계"></div><figcaption><span class="vb dev">Figma</span> 2/3 직무</figcaption></figure>
+    <figure><div class="img"><img src="img/f4-region.png" alt="3단계"></div><figcaption><span class="vb dev">Figma</span> 3/3 지역</figcaption></figure>
+    <figure><div class="img"><img src="img/f5-done.png" alt="완료"></div><figcaption><span class="vb dev">Figma</span> 완료: 여기까지 와야 프로필·이력서에 반영</figcaption></figure>
+  </div>
+</div>
+<aside class="side">
+  <div class="issues">
+    <div class="issue" data-shot="3"><div class="issue-h"><h4><span class="id">MP-1</span>MO는 다시 들어올 기회가 있지만, 입력값은 이어지지 않음</h4><span class="src">정책·dev(PD 확인)</span><span class="tag m">중간</span></div>
+      <p class="now">정책상 이력서가 없는 회원이 MO에서 MY에 들어오면 7일에 한 번 프로필 시작 화면으로 보냄(PC에는 없음). 하지만 중간에 나간 입력값은 저장되지 않아 매번 처음부터 시작.</p>
+      <p class="fix">단계별 저장 후 이어서 진행. 7일 재노출 시 <span class="copy">지난번에 입력하던 내용이 있습니다. 이어서 진행하시겠습니까?</span></p></div>
+  </div>
+</aside>
+</div>
+</section>
+
+<section class="slide" id="ms2">
+  <h2><span class="num">②</span>메인 · MY</h2>
+<div class="stage">
+<div class="viewer">
+  <div class="shots phone">
+    <figure><div class="img"><img src="img/q-mo-main.png" alt="q-mo-main.png"></div><figcaption><span class="vb prd">PRD</span> 메인: 첫 화면을 광고 배너가 차지</figcaption></figure>
+    <figure><div class="img"><img src="img/q-mo-my-modal.png" alt="q-mo-my-modal.png"></div><figcaption><span class="vb prd">PRD</span> MY 진입: ‘원픽 추천공고’ 모달과 하단 토스트가 동시에 뜸</figcaption></figure>
+    <figure><div class="img"><img src="img/p7-mo-my.png" alt="PRD MO MY"></div><figcaption><span class="vb prd">PRD</span> MO MY(모달 닫은 뒤): 지원 건수 요약 없이 메뉴만</figcaption></figure>
+  </div>
+</div>
+<aside class="side">
+  <div class="issues">
+    <div class="issue" data-shot="1"><div class="issue-h"><h4><span class="id">MM-1</span>MY에 들어오자마자 레이어 두 개가 겹침</h4><span class="src">dev</span><span class="src prd">PRD 동일</span><span class="tag m">중간</span></div>
+      <p class="now">교육 광고 모달과 “서류 합격 예측 공고를 확인해 보세요” 토스트가 동시에 뜸. 토스트에는 X 버튼이 있음.</p>
+      <p class="fix">진입 레이어는 한 번에 하나만 띄움. 토스트는 X 없이 자동으로 사라지게 함.</p>
+      <p class="prdn"><b>PRD</b> 진입 즉시 ‘원픽 추천공고’ 모달과 하단 토스트가 같게 뜸.</p></div>
+    <div class="issue" data-shot="2"><div class="issue-h"><h4><span class="id">MM-2</span>지원 상태를 MY에서 바로 알 수 없음</h4><span class="src">dev</span><span class="src prd">PRD 동일</span><span class="tag m">중간</span></div>
+      <p class="now">지원 건수나 열람 여부 칸이 없고, 지원현황은 아이콘 바로가기 8개 중 하나. 인사말은 PC와 같이 “고등학교 미만 졸업했어요”.</p>
+      <p class="fix">지원한 건이 있으면 상단 카드에 <span class="copy">지원 2 · 열람 0</span> 요약을 넣고 지원현황으로 연결.</p>
+      <p class="prdn"><b>PRD</b> 모달을 닫아도 지원·열람 건수 요약이 없음(PC MY에는 있음).</p></div>
+    <div class="issue" data-shot="2"><div class="issue-h"><h4><span class="id">MM-3</span>‘이력서 50% 작성’과 ‘작성 완료’가 함께 보임</h4><span class="src">dev</span><span class="tag l">낮음</span></div>
+      <p class="now">작성 완료로 지원까지 한 이력서인데 MY 카드에는 50%로 표시됨. 사용자가 이력서가 덜 됐다고 오해할 수 있음.</p>
+      <p class="fix">‘지원 가능’ 상태와 ‘더 채울 수 있음’ 비율을 구분해서 표시.</p></div>
+  </div>
+</aside>
+</div>
+</section>
+
+<section class="slide" id="ms3">
+  <h2><span class="num">③</span>공고 → 입사지원 <small>/Recruit/OnPass · 같은 탭 전체 페이지</small></h2>
+<div class="stage">
+<div class="viewer">
+  <div class="shots phone">
+    <figure><div class="img"><img src="img/p5-mo-gi.png" alt="PRD MO 공고"></div><figcaption><span class="vb prd">PRD</span> MO 공고 상세: dev는 503이지만 PRD는 정상. 하단 고정 [즉시 지원]</figcaption></figure>
+    <figure><div class="img"><img src="img/q-mo-onpass.png" alt="q-mo-onpass.png"></div><figcaption><span class="vb prd">PRD</span> 입사지원 창(같은 탭): 기본 이력서·첨부파일·연락처</figcaption></figure>
+    <figure><div class="img"><img src="img/q-mo-onpass-list.png" alt="q-mo-onpass-list.png"></div><figcaption><span class="vb prd">PRD</span> [변경 3]으로 펼침: 선택한 이력서가 위 카드와 목록에 두 번 보임</figcaption></figure>
+    <figure><div class="img"><img src="img/m3-onpass.png" alt="MO 입사지원"></div><figcaption><span class="vb dev">dev</span> 입사지원: 같은 탭 전체 페이지. 하단 고정 [지원하기]</figcaption></figure>
+  </div>
+</div>
+<aside class="side">
+  <div class="issues">
+    <div class="issue"><div class="issue-h"><h4><span class="id">MA-1</span>같은 자리를 두 번 누르면 확인 없이 제출됨</h4><span class="src">dev(12/7)</span><span class="tag h">높음</span></div>
+      <p class="now">공고의 [즉시 지원]과 지원 화면의 [지원하기]가 같은 위치(하단 고정, 전체 폭)에 있음. 기본 이력서가 미리 선택돼 있어 연달아 누르면 바로 제출됨. 점검 중 실제로 발생함. 취소하려면 지원현황에서 사유를 골라야 함.</p>
+      <p class="fix">화면이 열린 직후 짧은 입력 잠금. 버튼 문구를 <span class="copy">이 이력서로 지원하기</span>로 바꿔 공고 버튼과 구분.</p></div>
+  </div>
+</aside>
+</div>
+</section>
+
+<section class="slide" id="ms4">
+  <h2><span class="num">④</span>이력서 작성 <small>/resume/write</small></h2>
+<div class="stage">
+<div class="viewer">
+  <div class="shots phone">
+    <figure><div class="img"><img src="img/m4-resume-write.png" alt="MO 이력서 작성"></div><figcaption><span class="vb dev">dev</span> 새 이력서인데 희망직무·학력·지역이 미리 채워짐 (좋은 점)</figcaption></figure>
+  </div>
+</div>
+<aside class="side">
+  <div class="issues">
+    <div class="issue"><div class="issue-h"><h4><span class="id">MR-1</span>섹션 12개가 가로 탭으로 이어지고, 필수 항목이 어디까지인지 안 보임</h4><span class="src">dev</span><span class="tag m">중간</span></div>
+      <p class="now">상단 탭(제목~희망근무조건)이 화면 밖으로 이어짐. 필수(*)는 희망직무·학력·지역 3개뿐인데, 마지막 섹션인 희망근무조건의 ‘지역’까지 내려가야 알 수 있음. PC에서 지역 오류가 두 번째에야 나온 것과 같은 원인(<a href="#s5">PC ⑤</a>).</p>
+      <p class="fix">상단에 <span class="copy">필수 3개 중 2개 완료</span> 진행 표시. 지원 중에 들어왔으면 필수 항목만 먼저 보여주는 짧은 모드.</p></div>
+    <div class="issue"><div class="issue-h"><h4><span class="id">MR-2</span>입력 화면 상단 문구가 지원 맥락과 맞지 않음</h4><span class="src">dev</span><span class="tag l">낮음</span></div>
+      <p class="now">“내 경력을 정리하고 이력서를 완성해 보세요”가 고정 문구라, 지원하다 들어온 사용자도 어느 공고에 지원 중인지 알 수 없음.</p>
+      <p class="fix">지원 중 진입이면 <span class="copy">[공고명] 지원을 위해 필수 항목을 입력해 주세요.</span></p></div>
+    <div class="issue"><div class="issue-h"><h4><span class="id">MR-3</span>필수 항목이 맨 끝 섹션에 있고, 경력보다 학력이 먼저 나옴</h4><span class="src">dev · PC 동일</span><span class="tag m">중간</span></div>
+      <p class="now">현재 순서: 제목 → 인적사항 → 희망직무* → 스킬 → 학력* → 경력 → 활동·해외경험 → 자격증·어학·수상·교육 → 포트폴리오 → 취업우대·병역 → 자기소개서 → 희망근무조건(지역*). 필수 지역이 12번째 섹션에 있고, 희망직무와 희망근무조건이 같은 ‘희망 조건’인데 떨어져 있음. 경력 공고에 지원하는 회원도 학력을 먼저 지나야 경력이 나옴. 선택 항목인 제목이 첫 자리를 차지함.</p>
+      <p class="fix">① 필수 묶음(희망직무·희망 근무지역·학력)을 위로. ② 프로필의 신입/경력 값에 따라 경력 ↔ 학력 순서를 바꿈. ③ 제목은 [추천]으로 자동 채우고 완료 직전에 확인.</p></div>
+    <div class="issue"><div class="issue-h"><h4><span class="id">MR-4</span>같은 정보를 넣는 곳이 겹치고, 성격이 다른 항목이 한 섹션에 묶임</h4><span class="src">dev · PC 동일</span><span class="tag m">중간</span></div>
+      <p class="now">해외 경험은 경력의 [해외 근무 경험 추가하기]와 ‘활동·해외경험’ 두 곳에서 입력. ‘자격증·어학·수상·교육’은 네 종류를 한 섹션에 묶어, 공고가 요구하는 어학 점수가 어디 있는지 찾기 어려움. 지원 중 진입에도 사진·인적사항(성별·출생연도)이 맨 위에 나옴.</p>
+      <p class="fix">해외 경험 입력 위치를 하나로. 어학은 별도 섹션 또는 공고 요구 시 상단 노출. 지원 중 진입이면 선택 항목은 접어 두고 ‘나중에 추가’.</p></div>
+    <div class="issue"><div class="issue-h"><h4><span class="id">MR-5</span>항목별 유의미성은 데이터로 따로 분석 필요</h4><span class="src">제안</span><span class="tag na">깊은 분석 필요</span></div>
+      <p class="now">어떤 항목을 빼거나 접을지는 화면만으로 판단하기 어려움. 기업이 실제로 보는 항목과 회원이 채우는 항목이 다를 수 있음.</p>
+      <p class="fix">① 섹션별 입력률·이탈 지점 ② 기업 열람 화면에서 섹션별 조회·검색 필터 사용률 ③ 입력 여부와 서류 통과율의 관계 ④ 사진·성별·출생연도 등 공정채용 관련 항목 정책 검토. 결과로 ‘필수 / 지원 시 권장 / 나중에’ 3단계로 재분류.</p></div>
+  </div>
+</aside>
+</div>
+</section>
+
+<section class="slide" id="ms5">
+  <h2><span class="num">⑤</span>지원 완료 <small>12/7 dev 점검 · 화면은 프로토타입 재현</small></h2>
+<div class="stage">
+<div class="viewer">
+  <div class="shots phone">
+    <figure><div class="img"><img src="img/m5-complete.png" alt="MO 지원 완료"></div><figcaption><span class="vb dev">프로토타입</span> 지원 완료(프로토타입): 제출 내역 없이 바로 ‘비슷한 공고에 추가 지원하세요!’ 목록과 [추가지원]</figcaption></figure>
+    <figure><div class="img"><img src="img/r-mo-applymng.png" alt="MO 완료 후 지원현황"></div><figcaption><span class="vb dev">프로토타입</span> [지원현황]을 누르면 방금 지원한 공고가 맨 위에 보임</figcaption></figure>
+  </div>
+</div>
+<aside class="side">
+  <div class="issues">
+    <div class="issue"><div class="issue-h"><h4><span class="id">MC-1</span>완료 화면에서 추가지원이 끝없이 이어짐</h4><span class="src">dev(12/7)</span><span class="tag m">중간</span></div>
+      <p class="now">완료 후 추천 공고와 [추가지원]이 나오고, 추가지원 결과 화면에도 같은 구성이 반복됨. 정책상 실패하면 MO는 입사지원 현황으로 이동함(<a href="#cases">케이스</a>).</p>
+      <p class="fix">추가지원 결과 화면은 [지원현황 보기]와 [공고로 돌아가기]로 끝냄.</p></div>
+  </div>
+</aside>
+</div>
+</section>
+
+<section class="slide" id="ms6">
+  <h2><span class="num">⑥</span>지원현황 <small>/textuser/applymng</small></h2>
+<div class="stage">
+<div class="viewer">
+  <div class="shots phone">
+    <figure><div class="img"><img src="img/p8-mo-applymng.png" alt="PRD MO 지원현황"></div><figcaption><span class="vb prd">PRD</span> MO 지원현황: ‘최근 경력이 맞나요?’ 배너 위에 TIP 모달</figcaption></figure>
+    <figure><div class="img"><img src="img/q-mo-applymng.png" alt="q-mo-applymng.png"></div><figcaption><span class="vb prd">PRD</span> TIP 모달을 닫은 화면: 배너·증명서·조회기간 아래에 목록(지원 0건)</figcaption></figure>
+    <figure><div class="img"><img src="img/m5-applymng.png" alt="MO 지원현황"></div><figcaption><span class="vb dev">dev</span> 상단 건수는 좋지만, 첫 지원 건이 화면 절반 아래에서 시작</figcaption></figure>
+  </div>
+</div>
+<aside class="side">
+  <div class="issues">
+    <div class="issue"><div class="issue-h"><h4><span class="id">MS-1</span>지원 목록보다 배너가 먼저 보임</h4><span class="src">dev</span><span class="tag m">중간</span></div>
+      <p class="now">건수(지원완료 2 · 열람 0 · 미열람 2 · 지원취소 0) 아래에 ‘이력서 업데이트’ 배너, ‘취업활동 증명서’, 조회기간이 있고 그다음에 목록이 나옴. 지원 건마다 가로 추천 카드가 붙고 주황색 [즉시지원]이 지원 정보보다 눈에 띔. 12/7에는 진입 시 TIP 팝업도 뜸.</p>
+      <p class="fix">목록을 건수 바로 아래로 올리고 배너는 목록 끝으로. 추천은 목록 아래에 한 번만.</p></div>
+    <div class="issue"><div class="issue-h"><h4><span class="id">MS-2</span>[지원취소]가 [지원자현황]과 같은 무게로 놓임</h4><span class="src">dev</span><span class="tag l">낮음</span></div>
+      <p class="fix">[지원취소]는 더보기 메뉴로 옮김.</p></div>
+    <div class="issue" data-shot="0"><div class="issue-h"><h4><span class="id">MV-2</span>같은 요청이 배너와 모달로 두 번 노출</h4><span class="src prd">실서버(PRD)</span><span class="tag l">낮음</span></div>
+      <p class="now">상단 ‘최근 경력이 맞나요? [이력서 업데이트]’ 배너와 TIP 모달 [이력서 수정하기]가 동시에 노출. 추천공고는 홈페이지 지원 공고로 채워짐.</p></div>
+  </div>
+</aside>
+</div>
+</section>
+
+<section class="slide" id="ms7">
+  <h2><span class="num">⑦</span>이력서 관리 <small>/textuser/resume</small></h2>
+<div class="stage">
+<div class="viewer">
+  <div class="shots phone">
+    <figure><div class="img"><img src="img/p9-mo-resume.png" alt="PRD MO 이력서 관리"></div><figcaption><span class="vb prd">PRD</span> MO 이력서 관리: dev와 같은 구성(자료로 채우기 Beta · 이력서 등록)</figcaption></figure>
+  </div>
+</div>
+<aside class="side">
+  <div class="issues">
+    <div class="issue"><div class="issue-h"><h4><span class="id">MV-1</span>프로필로 생긴 미완성 이력서의 다음 행동이 약함</h4><span class="src">dev(PD 확인)</span><span class="tag m">중간</span></div>
+      <p class="now">프로필을 완료하면 이력서 관리에 미완성 이력서가 생김. 상단에는 새 이력서를 만드는 [이력서 등록]과 Beta 배너가 먼저 있어, 미완성 이력서를 이어 쓰는 대신 새로 만들 수 있음.</p>
+      <p class="fix">미완성 이력서가 있으면 맨 위에 <span class="copy">필수 항목 1개만 더 입력하면 지원할 수 있습니다.</span> [이어서 작성].</p></div>
+  </div>
+</aside>
+</div>
+</section>
+</div><!-- /mo -->
+</div><!-- /devwrap -->
+
+<!-- CASES -->
+<section id="cases" class="slide">
+  <h2>입사지원 창 케이스별 플로우 <small>PC·MO 공통 · 정책 features/apply/online-apply (12/03)</small></h2>
+<div class="stage">
+<div class="viewer flowview">
+  <p class="lead">공고뷰에서 [즉시 지원]을 누르면 PC는 새 창, MO 웹은 전체 페이지로 입사지원 창이 열립니다. 회원·공고 상태와 이력서 유무에 따라 흐름이 다섯 갈래로 나뉩니다.</p>
+  <div class="flow">
+    <div class="k">1. 창 열기 차단</div>
+    <div><span class="bx">창 열림</span><span class="ar">→</span><span class="bx stop">알림만 보여 줌</span><span class="ar">→</span><span class="bx">PC 창 닫힘 / MO 이전 화면</span><br><small style="color:var(--sub)">이용 정지, 회원 정보 없음, 공고 확인 불가, 마감·삭제, 상세요강 참조, 온라인 지원 불가, 제휴대학 전용, 경진대회, 이미 지원, 이메일로 지원함 등 11가지. 원픽 + 홈페이지 지원만 받는 공고는 홈페이지로 이동.</small></div>
+    <div class="k">2. 이력서 있음</div>
+    <div><span class="bx ok">대표 이력서 자동 선택</span><span class="ar">→</span><span class="bx">첨부·연락처 확인</span><span class="ar">→</span><span class="bx ok">지원하기 = 동의</span><span class="ar">→</span><span class="bx">지원 완료</span><br><small style="color:var(--sub)">이번 점검의 B, MO 캡처. 다른 이력서로 바꾸려면 목록을 펼치고 [변경하기]로 확정해야 함.</small></div>
+    <div class="k">3. 프로필로 지원</div>
+    <div><span class="bx">완성된 이력서 없음 + 공고가 프로필 지원 받음 + 프로필 있음</span><span class="ar">→</span><span class="bx ok">프로필로 지원</span><br><small style="color:var(--sub)">프로필이 일부 비어도 ‘미완성’ 표시만 하고 막지 않음.</small></div>
+    <div class="k">4. 이력서 없음</div>
+    <div><span class="bx">직접 작성 / 파일로 추가</span><span class="ar">→</span><span class="bx">PC 새 창 · MO 페이지 이동</span><span class="ar">→</span><span class="bx">작성 완료</span><span class="ar">→</span><span class="bx">PC는 입사지원 창 다시 열림</span><br><small style="color:var(--sub)">이번 점검의 A. 미완성 이력서가 있어도 이 화면. 안내 문구는 원픽 공고에만 나옴.</small></div>
+    <div class="k">5. 인적사항 없음</div>
+    <div><span class="bx">이름·성별·생년 빈칸</span><span class="ar">→</span><span class="bx stop">PC 확인창 → 개인정보 입력</span> <span class="bx">MO 필수정보 입력 화면</span></div>
+  </div>
+</div>
+<aside class="side">
+  <div class="issues">
+    <div class="issue"><div class="issue-h"><h4><span class="id">CF-1</span>지원할 수 없다는 사실을 창을 연 뒤에야 알려줌</h4><span class="src">정책</span><span class="tag h">높음</span></div>
+      <p class="now">11가지 차단 사유 대부분(마감, 이미 지원, 온라인 지원 불가, 상세요강 참조, 제휴대학 전용 등)은 공고뷰를 그릴 때 이미 알 수 있는 정보. 그런데 PC는 새 창을 띄웠다가 알림 후 닫고, MO는 페이지를 옮겼다가 되돌아옴.</p>
+      <p class="fix">공고뷰 버튼에 미리 반영: <span class="copy">지원 완료</span> <span class="copy">접수 마감</span> <span class="copy">상세요강 참고</span> 등으로 바꾸고 비활성. 창 안 차단은 지원하는 사이 바뀐 경우만 남김.</p></div>
+    <div class="issue"><div class="issue-h"><h4><span class="id">CF-2</span>입력 오류를 알림창으로 하나씩 알려줌</h4><span class="src">정책</span><span class="tag m">중간</span></div>
+      <p class="now">검증 안내 17종이 모두 알림 문구. 이력서·첨부 목록을 펼친 채, 연락처 수정 중, 지원분야 미선택, 해외 주의 미체크가 각각 따로 걸림. 기업 요구 항목(사전인터뷰·포트폴리오·영문이력서)만 ‘·’로 묶어 한 번에 알려줌.</p>
+      <p class="fix">빠진 항목을 해당 영역 아래에 한꺼번에 표시하고 첫 항목으로 스크롤. 목록을 펼친 채 누르면 현재 선택값으로 자동 확정.</p></div>
+    <div class="issue"><div class="issue-h"><h4><span class="id">CF-3</span>PC와 MO의 같은 상황 문구가 다름</h4><span class="src">정책</span><span class="tag l">낮음</span></div>
+      <p class="now">이미 지원: “이미 지원한 채용공고입니다.”(PC) / “이미 입사지원 하신 채용공고 입니다.”(MO). 공고 선택: “주십시오”(PC) / “주세요”(MO). 지원분야: “선택하세요.” / “선택해 주세요.” 마감·삭제도 PC는 3가지, MO는 1가지 문구.</p>
+      <p class="fix">습니다체로 통일하고 띄어쓰기 정리. 예: <span class="copy">이미 지원한 공고입니다. 지원 내역은 지원현황에서 확인할 수 있습니다.</span></p></div>
+    <div class="issue"><div class="issue-h"><h4><span class="id">CF-4</span>MO에서 저장에 실패하면 입사지원 현황으로 이동</h4><span class="src">정책</span><span class="tag m">중간</span></div>
+      <p class="now">실패했는데 지원현황으로 가면 지원된 것처럼 보이거나, 왜 없는지 헷갈림. 다시 시도할 경로도 없음(PC는 이전 화면).</p>
+      <p class="fix">입사지원 화면에 그대로 머물며 오류를 알리고 [다시 시도]. 이미 지원·마감처럼 다시 해도 안 되는 경우만 공고로 돌아감.</p></div>
+  </div>
+</aside>
+</div>
+</section>
+
+
+<!-- CHECK -->
+<section id="check">
+  <h2>정책 불일치 · 확인 필요</h2>
+  <p class="lead">이슈로 보기 전에 정책·데이터 기준 확인이 필요한 항목입니다.</p>
+  <div class="bl-grid" style="--cols:52px 1fr 240px 150px">
+      <div class="ph"><span>ID</span><span>[지면] 내용</span><span>정책 / 기대</span><span>확인 범위</span></div>
+      <div class="br"><span class="pn id">C-1</span><span class="bt"><span class="surf">입사지원 창 · PC</span><b>열람제한 기업 확인창이 정책과 다름</b><small>PC 지원 창은 열람제한 등록 기업일 때 브라우저 확인창(confirm)을 띄움(5초 중복 방지). dev에서 미등록 계정에도 뜬 현상은 PRD에서 나타나지 않아 이슈에서 뺌</small></span><span class="tx">PC는 화면 안 안내, 확인창은 MO 동작</span><span class="pv"><span class="vb prd">PRD 코드 확인</span></span></div>
+      <div class="br"><span class="pn id">C-4</span><span class="bt"><span class="surf">MY · PC</span><b>말풍선 문구가 이력서 상태와 맞지 않음</b><small>이력서 작성 완료·제안 받는 중인데 말풍선이 “어떤 분야에서 일하고 싶으세요?”</small></span><span class="tx">작성완료·제안 켜짐 묶음 문구(추천공고·TOP100 등)</span><span class="pv"><span class="vb prd">PRD 동일</span></span></div>
+      <div class="br"><span class="pn id">C-5</span><span class="bt"><span class="surf">지원 완료</span><b>완료 창을 닫은 뒤 공고 버튼이 바뀌는지</b><small>지원 완료 창을 닫은 뒤 공고 버튼이 ‘지원완료’로 바뀌는지 확인 필요</small></span><span class="tx">정책: 닫으면 새로 고쳐 반영</span><span class="pv"><span class="vb dev">dev</span><small>PRD는 제출 필요</small></span></div>
+      <div class="br"><span class="pn id">C-8</span><span class="bt"><span class="surf">MO 이력서 작성</span><b>열기만 해도 미완성 이력서가 생기는지</b><small>점검 중 제목 없는 미완성 이력서 1건이 생김</small></span><span class="tx">저장 시점 확인 필요</span><span class="pv"><span class="vb dev">dev</span></span></div>
+      <div class="br"><span class="pn id">C-9</span><span class="bt"><span class="surf">이력서 · 지원현황</span><b>같은 이력서 날짜가 화면마다 다름</b><small>PC 지원 창 12.09 저장, MO 지원 창·이력서 관리 2025.11.04, 지원현황 TIP “수정한 지 400일”, MY “업데이트 n분전”</small></span><span class="tx">화면별 날짜 기준(이력서 저장일/프로필 수정일) 통일</span><span class="pv"><span class="vb prd">PRD 확인</span></span></div>
+    </div>
+</section>
+
+<section id="gaps">
+  <h2>추가 점검이 필요한 케이스 <small>모바일 웹 기준</small></h2>
+  <p class="lead">이번 점검은 <b>이미 가입한 계정</b>으로 <b>일반 공고</b>에 지원한 흐름입니다. 아래 케이스는 아직 dev·실서버(PRD)에서 확인하지 못했습니다. 같은 우선순위 안에서 모바일 웹 케이스를 먼저 두었고, 설명도 MO를 먼저 적었습니다. 높음 4건은 가입부터 첫 지원까지의 핵심 구간이라 먼저 보길 권합니다.</p>
+  <div class="bl-grid" style="--cols:52px 1fr 200px">
+      <div class="ph"><span>ID</span><span>케이스 · 왜 봐야 하나</span><span>필요한 것</span></div>
+      <div class="bg"><span class="tag h">높음</span><b>먼저 볼 것</b><small>4건</small></div>
+      <div class="br"><span class="pn id">G-3</span><span class="bt"><span class="surf">MO</span><b>MO 이력서 없음 → 필수정보 입력 → 작성 → 지원 완료</b><small>MO 첫 지원의 핵심 구간. 정책상 MO는 이력서가 없으면 필수정보 입력 화면을 먼저 띄움. dev는 공고 상세가 503, PRD 계정은 이력서가 있어 이 흐름과 완료 화면을 못 봄. 공고 상세 → 지원 창은 PRD에서 정상 확인(<a href="#ms3">MO ③</a>).</small></span><span class="tx">이력서 없는 새 계정</span></div>
+      <div class="br"><span class="pn id">G-1</span><span class="bt"><span class="surf">MO · PC</span><b>비회원이 공고에서 지원 → 가입 → 프로필 → 보던 공고로 돌아오기</b><small>MO는 로그인 페이지로 이동하고, 로그인하면 지원 창으로 돌아옴. 로그인 페이지의 [회원가입] 링크에도 보던 지원 주소(re_url)가 실림(PRD·dev HTML 확인). <b>가입 → 프로필 3단계 뒤에도 이 주소가 유지되는지</b>가 남은 확인 사항. PC는 지원 팝업 안에 로그인 팝업.</small></span><span class="tx">새 계정(휴대폰 인증)</span></div>
+      <div class="br"><span class="pn id">G-11</span><span class="bt"><span class="surf">MO</span><b>MO 이력서 2개 이상일 때 선택 · 제출</b><small>PC에서 목록을 펼친 채 지원하면 기본 이력서로 제출됨(<a href="#s9">S9-1</a>). MO 지원 창은 다른 스크립트라 같은 문제가 있는지 따로 봐야 함. MO 이중 탭 제출(<a href="#ms3">MA-1</a>)도 PRD에서 확인 못 함.</small></span><span class="tx">dev 계정(이력서 2개 보유)</span></div>
+      <div class="br"><span class="pn id">G-2</span><span class="bt"><span class="surf">공통</span><b>프로필만 완료한 회원(미완성 이력서)의 지원</b><small>정책상 프로필 지원을 받는 공고는 프로필로 지원, 받지 않는 공고는 ‘이력서 없음’ 화면. MO에서 미완성 이력서를 이어 쓰는 경로가 약함(<a href="#ms7">MV-1</a>, <a href="#s2">P-3</a>).</small></span><span class="tx">새 계정 + 프로필 지원 공고</span></div>
+      <div class="bg"><span class="tag m">중간</span><b>다음 단계</b><small>5건</small></div>
+      <div class="br"><span class="pn id">G-6</span><span class="bt"><span class="surf">공통</span><b>[파일로 추가] 이력서로 지원</b><small>이력서 없음 화면의 두 번째 선택지. MO에서 파일 선택·업로드 후 지원 창으로 돌아오는지, 파일 이력서가 목록에 어떻게 보이는지. 현재 계정은 이력서가 있어 버튼이 나오지 않음.</small></span><span class="tx">이력서 없는 새 계정</span></div>
+      <div class="br"><span class="pn id">G-5</span><span class="bt"><span class="surf">공통</span><b>기업 요구 항목이 있는 공고</b><small>PRD MO 지원 창에서 [파일첨부]·[사전인터뷰] 버튼 노출까지 확인. 실제 첨부·인터뷰 작성, 지원분야 여러 개, 영문 이력서 필수, 해외 공고 체크박스에서 알림이 하나씩 뜨는지(<a href="#cases">CF-2</a>).</small></span><span class="tx">조건별 테스트 공고</span></div>
+      <div class="br"><span class="pn id">G-4</span><span class="bt"><span class="surf">MO · PC</span><b>소셜 가입 회원(이름·성별·생년 누락)</b><small>정책상 MO는 필수정보 입력 화면을 띄우고, PC는 확인창 후 개인정보 입력으로 보냄. 지원 직전에 한 단계가 더 생기는 구간.</small></span><span class="tx">소셜 테스트 계정</span></div>
+      <div class="br"><span class="pn id">G-12</span><span class="bt"><span class="surf">MO</span><b>MO 지원 취소 → 재지원</b><small>PC에서 취소 레이어 위치·건수·다시 지원 경로 문제(<a href="#s9">S9-2~4</a>). MO 지원현황의 [지원취소] 흐름은 점검하지 않음(<a href="#ms6">MS-2</a>).</small></span><span class="tx">지원 내역 있는 dev 계정</span></div>
+      <div class="br"><span class="pn id">G-13</span><span class="bt"><span class="surf">MO</span><b>MO 홈페이지 지원 공고</b><small>PC에서만 점검(<a href="#s8">H-1</a>, <a href="#s8">H-2</a>). PRD MO 지원현황 추천공고가 홈페이지 지원 공고로 채워져 있어 MO에서도 자주 만나는 경로.</small></span><span class="tx">홈페이지 지원 공고</span></div>
+      <div class="bg"><span class="tag l">낮음</span><b>여유 있을 때</b><small>2건</small></div>
+      <div class="br"><span class="pn id">G-9</span><span class="bt"><span class="surf">공통</span><b>지원 이후 상태 변화</b><small>기업 열람, 불합격 처리 시 지원현황·알림·메일 표시. 열람 이후가 보이지 않는 문제(<a href="#s7">S7-2</a>) 확인.</small></span><span class="tx">기업 테스트 계정</span></div>
+      <div class="br"><span class="pn id">G-10</span><span class="bt"><span class="surf">공통</span><b>특수 공고 · 환경</b><small>APP 웹뷰, 원픽(홈페이지 지원만) 공고, 이력서 10개 제한.</small></span><span class="tx">앱 빌드, 조건별 공고</span></div>
+    </div>
+</section>
+
+<!-- BACKLOG -->
+<section id="backlog">
+  <h2>개선 우선순위 (제안) <small>모바일 웹 기준</small></h2>
+  <p class="lead">같은 심각도 안에서 <b>모바일 웹에 해당하는 항목을 먼저</b>, PC에만 해당하는 항목을 뒤에 두었습니다. 관련 이슈 번호를 누르면 해당 분석으로 이동합니다. PRD에서 나타나지 않은 dev 이슈(디버그 알림, 미등록 계정의 열람제한 확인창)는 뺐습니다.</p>
+    <div class="bl-grid">
+      <div class="ph"><span>#</span><span>[지면] 개선</span><span>관련 이슈</span><span>확인 범위</span></div>
+      <div class="bg"><span class="tag h">높음</span><b>먼저 고칠 것</b><small>8건</small></div>
+      <div class="br"><span class="pn">1</span><span class="bt"><span class="surf">MO 입사지원 창</span><b>두 번 눌러도 바로 제출되지 않게</b><small>[즉시 지원]과 [지원하기]가 같은 자리 → 위치를 나누거나 잠깐 비활성</small></span><span class="bi"><span class="dv">MO</span><span class="cl"><a class="ic" href="#ms3">MA-1</a></span><span class="dv">PC</span><span class="cl"><span class="bn">—</span></span></span><span class="pv"><span class="vb dev">dev</span></span></div>
+      <div class="br"><span class="pn">2</span><span class="bt"><span class="surf">입사지원 창 → 이력서 작성</span><b>이력서 없음·미완성 상태를 정의</b><small>[이력서 작성하고 지원하기], [이어서 작성], 작성 완료 후 바로 지원</small></span><span class="bi"><span class="dv">MO</span><span class="cl"><a class="ic" href="#ms7">MV-1</a><a class="ic" href="#gaps">G-3</a></span><span class="dv">PC</span><span class="cl"><a class="ic" href="#s4">S4-3</a><a class="ic" href="#s5">S5-2</a><a class="ic" href="#s2">P-3</a></span></span><span class="pv"><span class="vb dev">dev</span><small>MO 화면 미검증</small></span></div>
+      <div class="br"><span class="pn">3</span><span class="bt"><span class="surf">회원가입 · 프로필 설정</span><b>입력 이어가기, 보던 공고로 복귀</b><small>단계별 저장, 가입·프로필 후 지원 창으로 돌아오기</small></span><span class="bi"><span class="dv">MO</span><span class="cl"><a class="ic" href="#ms1">MP-1</a><a class="ic" href="#gaps">G-1</a></span><span class="dv">PC</span><span class="cl"><a class="ic" href="#s2">P-1</a><a class="ic" href="#s2">P-2</a><a class="ic" href="#s1">S1-1</a></span></span><span class="pv"><span class="vb dev">dev</span><small>PRD는 새 계정 필요</small></span></div>
+      <div class="br"><span class="pn">4</span><span class="bt"><span class="surf">이력서 작성</span><b>필수 항목을 처음부터 보여주기</b><small>필수 위치 표시, 오류는 한 번에, 용어 통일</small></span><span class="bi"><span class="dv">MO</span><span class="cl"><a class="ic" href="#ms4">MR-1</a><a class="ic" href="#cases">CF-2</a></span><span class="dv">PC</span><span class="cl"><a class="ic" href="#s5">S5-1</a><a class="ic" href="#s5">S5-3</a></span></span><span class="pv"><span class="vb dev">dev</span></span></div>
+      <div class="br"><span class="pn">5</span><span class="bt"><span class="surf">공고 상세</span><b>지원 불가를 공고 버튼에 미리 반영</b><small>마감·이미 지원 등 차단 사유를 버튼 상태로</small></span><span class="bi"><span class="dv">MO</span><span class="cl"><a class="ic" href="#cases">CF-1</a></span><span class="dv">PC</span><span class="cl"><a class="ic" href="#cases">CF-1</a></span></span><span class="pv"><span class="vb dev">정책</span></span></div>
+      <div class="br"><span class="pn">6</span><span class="bt"><span class="surf">입사지원 창</span><b>고른 이력서로 제출되게</b><small>선택 즉시 확정(펼친 상태에선 [지원하기] 비활성), 완료 화면에 제출 이력서 표시</small></span><span class="bi"><span class="dv">MO</span><span class="cl"><span class="bn">MO 미점검</span></span><span class="dv">PC</span><span class="cl"><a class="ic" href="#s9">S9-1</a></span></span><span class="pv"><span class="vb dev">dev 재현</span><span class="vb prd">PRD 코드 동일</span></span></div>
+      <div class="br"><span class="pn">7</span><span class="bt"><span class="surf">입사지원 창 · PC</span><b>지원 팝업을 화면 안 레이어로</b><small>단기: 위치·크기·스크롤 수정</small></span><span class="bi"><span class="dv">MO</span><span class="cl"><span class="bn">—</span></span><span class="dv">PC</span><span class="cl"><a class="ic" href="#s4">S4-1</a></span></span><span class="pv"><span class="vb prd">PRD 동일</span></span></div>
+      <div class="br"><span class="pn">8</span><span class="bt"><span class="surf">지원 완료</span><b>제출하면 공고 상태를 바로 갱신</b><small>완료 창에 [닫기]와 접수 요약</small></span><span class="bi"><span class="dv">MO</span><span class="cl"><span class="bn">—</span></span><span class="dv">PC</span><span class="cl"><a class="ic" href="#s6">S6-1</a><a class="ic" href="#s6">S6-2</a></span></span><span class="pv"><span class="vb dev">dev</span><small>PRD는 제출 필요</small></span></div>
+      <div class="bg"><span class="tag m">중간</span><b>다음 단계</b><small>9건</small></div>
+      <div class="br"><span class="pn">9</span><span class="bt"><span class="surf">이력서 작성</span><b>항목 순서·구성 재정리</b><small>필수 묶음 위로, 신입/경력별 학력·경력 순서, 겹치는 입력 정리. 데이터로 필수/권장/나중에 재분류 <span class="tag na">깊은 분석 필요</span></small></span><span class="bi"><span class="dv">MO</span><span class="cl"><a class="ic" href="#ms4">MR-3</a><a class="ic" href="#ms4">MR-4</a><a class="ic" href="#ms4">MR-5</a></span><span class="dv">PC</span><span class="cl"><a class="ic" href="#s5">S5-4</a></span></span><span class="pv"><span class="vb dev">dev</span></span></div>
+      <div class="br"><span class="pn">10</span><span class="bt"><span class="surf">MY · 지원현황</span><b>진입 모달·배너를 하나로</b><small>원픽·TIP 모달·경력 확인 배너 정리, MY에 지원 상태 요약, 목록을 배너보다 먼저</small></span><span class="bi"><span class="dv">MO</span><span class="cl"><a class="ic" href="#ms2">MM-1</a><a class="ic" href="#ms2">MM-2</a><a class="ic" href="#ms6">MV-2</a><a class="ic" href="#ms6">MS-1</a></span><span class="dv">PC</span><span class="cl"><a class="ic" href="#s7">S7-1</a><a class="ic" href="#s3">C-4</a></span></span><span class="pv"><span class="vb prd">PRD 동일</span></span></div>
+      <div class="br"><span class="pn">11</span><span class="bt"><span class="surf">MO 이력서 작성</span><b>저장 실패 시 그 자리에서 다시 시도</b><small>지원현황으로 보내지 않기</small></span><span class="bi"><span class="dv">MO</span><span class="cl"><a class="ic" href="#cases">CF-4</a></span><span class="dv">PC</span><span class="cl"><span class="bn">—</span></span></span><span class="pv"><span class="vb dev">정책</span></span></div>
+      <div class="br"><span class="pn">12</span><span class="bt"><span class="surf">지원 완료 · 추천</span><b>추가 지원에 끝 지점 만들기</b><small>지원한 공고는 추천에서 제외</small></span><span class="bi"><span class="dv">MO</span><span class="cl"><a class="ic" href="#ms5">MC-1</a></span><span class="dv">PC</span><span class="cl"><a class="ic" href="#s6">S6-2</a><a class="ic" href="#s6">S6-3</a></span></span><span class="pv"><span class="vb dev">dev</span></span></div>
+      <div class="br"><span class="pn">13</span><span class="bt"><span class="surf">지원현황</span><b>지원 취소 흐름 정리</b><small>[지원취소] 무게 조정, 진행 단계 표시, 취소 → 다시 지원 경로</small></span><span class="bi"><span class="dv">MO</span><span class="cl"><a class="ic" href="#ms6">MS-2</a></span><span class="dv">PC</span><span class="cl"><a class="ic" href="#s7">S7-2</a><a class="ic" href="#s9">S9-2~4</a></span></span><span class="pv"><span class="vb dev">dev</span><small>PRD는 지원 내역 없음</small></span></div>
+      <div class="br"><span class="pn">14</span><span class="bt"><span class="surf">이력서 · 지원현황</span><b>이력서 날짜 기준 통일</b><small>저장일/수정일, ‘400일’ 안내</small></span><span class="bi"><span class="dv">MO</span><span class="cl"><a class="ic" href="#check">C-9</a></span><span class="dv">PC</span><span class="cl"><a class="ic" href="#check">C-9</a></span></span><span class="pv"><span class="vb prd">PRD 확인</span></span></div>
+      <div class="br"><span class="pn">15</span><span class="bt"><span class="surf">입사지원 창 · PC</span><b>열람제한 확인창을 화면 안 안내로</b><small>정책 문서대로 전환</small></span><span class="bi"><span class="dv">MO</span><span class="cl"><span class="bn">—</span></span><span class="dv">PC</span><span class="cl"><a class="ic" href="#check">C-1</a></span></span><span class="pv"><span class="vb prd">PRD 코드 확인</span></span></div>
+      <div class="br"><span class="pn">16</span><span class="bt"><span class="surf">공고 상세</span><b>홈페이지 지원 안내</b><small>외부 이동 안내, 지원 여부 기록</small></span><span class="bi"><span class="dv">MO</span><span class="cl"><span class="bn">MO 미점검</span></span><span class="dv">PC</span><span class="cl"><a class="ic" href="#s8">H-1</a><a class="ic" href="#s8">H-2</a></span></span><span class="pv"><span class="vb dev">dev</span></span></div>
+      <div class="br"><span class="pn">17</span><span class="bt"><span class="surf">MY · 메인</span><b>신규 회원 대표 행동 정리</b><small>인사말 정책 재검토</small></span><span class="bi"><span class="dv">MO</span><span class="cl"><span class="bn">—</span></span><span class="dv">PC</span><span class="cl"><a class="ic" href="#s3">S3-1</a><a class="ic" href="#s3">S3-2</a></span></span><span class="pv"><span class="vb dev">dev</span></span></div>
+      <div class="bg"><span class="tag l">낮음</span><b>여유 있을 때</b><small>1건</small></div>
+      <div class="br"><span class="pn">18</span><span class="bt"><span class="surf">공통</span><b>문구 정리</b><small>PC·MO 통일, 지원 맥락에 맞는 입력 화면 문구, 가입 폼 세부</small></span><span class="bi"><span class="dv">MO</span><span class="cl"><a class="ic" href="#ms2">MM-3</a><a class="ic" href="#ms4">MR-2</a><a class="ic" href="#cases">CF-3</a></span><span class="dv">PC</span><span class="cl"><a class="ic" href="#s1">S1-2</a><a class="ic" href="#s1">S1-3</a></span></span><span class="pv"><span class="vb dev">dev</span></span></div>
+    </div>
+</section>
+
+</div></main>
+
+<footer><div class="wrap">
+  근거 표시: <b>dev</b>는 테스트 서버(jts·mts)에서 직접 확인한 것, <b>실서버(PRD)</b>는 www·m.jobkorea.co.kr에서 지원 직전까지만 확인한 것, <b>정책</b>은 jk-candidate-docs(12/03) 기준, <b>Figma</b>는 JKX-FST ①③ 프로필 온보딩, <b>12/7</b>은 이력서가 있는 계정으로 점검한 ‘개인회원 지원 여정 지도’ 기준입니다. 캡처의 연락처는 가렸습니다. 일부 화면은 브라우저 기본 알림창을 기록만 하도록 바꿔서 열었습니다. MO 캡처는 PC Chrome에서 390px 폭으로 연 화면입니다. <b>PD 확인</b>은 프로필 설정 결과를 담당 PD가 직접 확인한 내용입니다.
+</div></footer>
+
+<div class="lightbox" id="lb"></div>
+<script>
+  const lb=document.getElementById('lb');
+  document.querySelectorAll('figure .img').forEach(box=>{
+    box.addEventListener('click',()=>{
+      lb.innerHTML='';
+      const c=box.cloneNode(true); c.style.cursor='zoom-out'; c.style.display='inline-block';
+      const im=c.querySelector('img'); im.style.cssText='max-width:94vw;max-height:90vh;width:auto;display:block';
+      lb.appendChild(c); lb.classList.add('on');
+    });
+  });
+  lb.addEventListener('click',()=>lb.classList.remove('on'));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')lb.classList.remove('on')});
+
+  // ===== PT viewer =====
+  document.querySelectorAll('.viewer .shots').forEach(sh=>{
+    const figs=[...sh.querySelectorAll('figure')];
+    figs.forEach(f=>{const box=f.querySelector('.img');const fr=document.createElement('span');fr.className='frame';while(box.firstChild)fr.appendChild(box.firstChild);box.appendChild(fr);});
+    figs[0].classList.add('on');
+    if(figs.length<2)return;
+    const t=document.createElement('div');t.className='thumbs';
+    figs.forEach((f,i)=>{const b=document.createElement('button');b.style.backgroundImage='url('+f.querySelector('img').getAttribute('src')+')';b.title=f.querySelector('figcaption').textContent;b.onclick=()=>go(sh,i);t.appendChild(b);});
+    const c=document.createElement('span');c.className='cnt';t.appendChild(c);
+    sh.parentNode.appendChild(t);sh._t=t;go(sh,0);
+  });
+  document.querySelectorAll('.side .issue[data-shot]').forEach(c=>c.addEventListener('click',()=>{
+    const st=c.closest('.stage');const sh=st.querySelector('.viewer .shots');if(sh)go(sh,+c.dataset.shot);}));
+  function mark(sh){const st=sh.closest('.stage');if(!st)return;st.querySelectorAll('.side .issue[data-shot]').forEach(c=>c.classList.toggle('cur',+c.dataset.shot===sh._i));}
+  function go(sh,i){const figs=[...sh.querySelectorAll('figure')];i=(i+figs.length)%figs.length;figs.forEach((f,k)=>f.classList.toggle('on',k===i));if(sh._t){[...sh._t.querySelectorAll('button')].forEach((b,k)=>b.classList.toggle('on',k===i));sh._t.querySelector('.cnt').textContent=(i+1)+' / '+figs.length;}sh._i=i;mark(sh);}
+  function slides(){return [...document.querySelectorAll('section.slide, main section')].filter(x=>x.offsetParent!==null);}
+  function current(){const ss=slides();let best=ss[0],d=1e9;ss.forEach(x=>{const v=Math.abs(x.getBoundingClientRect().top-50);if(v<d){d=v;best=x;}});return best;}
+  document.addEventListener('keydown',e=>{
+    if(lb.classList.contains('on'))return;
+    if((e.key==='ArrowRight'||e.key==='ArrowLeft')&&current()&&current().id==='scenarios'){e.preventDefault();const bs=[...document.querySelectorAll('.scen-tabs button')];const k=bs.findIndex(b=>b.classList.contains('on'));bs[(k+(e.key==='ArrowRight'?1:-1)+bs.length)%bs.length].click();return;}
+    if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const sh=current()&&current().querySelector('.viewer .shots');if(sh&&sh._t){e.preventDefault();go(sh,(sh._i||0)+(e.key==='ArrowRight'?1:-1));}}
+    if(e.key==='PageDown'||e.key==='PageUp'){e.preventDefault();const ss=slides();const k=ss.indexOf(current());const n=ss[Math.max(0,Math.min(ss.length-1,k+(e.key==='PageDown'?1:-1)))];n&&n.scrollIntoView({behavior:'smooth'});}
+  });
+  document.querySelectorAll('.scen-tabs button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.scen-tabs button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.scen').forEach(x=>x.classList.toggle('on',x.id==='sc-'+b.dataset.sc));}));
+  const tabs=document.querySelectorAll('.tabs button');
+  function show(id){tabs.forEach(b=>b.classList.toggle('on',b.dataset.tab===id));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id===id));}
+  function setNavH(){document.documentElement.style.setProperty('--navh',document.querySelector('nav.toc').offsetHeight+'px');}setNavH();window.addEventListener('resize',setNavH);
+  tabs.forEach(b=>b.addEventListener('click',()=>{show(b.dataset.tab);const tb=document.querySelector('.tabs');const p=document.getElementById(b.dataset.tab);const y=p.getBoundingClientRect().top+scrollY-tb.offsetHeight-document.querySelector('nav.toc').offsetHeight-20;if(scrollY>y)window.scrollTo({top:y,behavior:'smooth'});}));
+  function follow(){const id=location.hash.slice(1);const t=id&&document.getElementById(id);if(!t)return;const p=t.closest('.panel');if(p&&!p.classList.contains('on')){show(p.id);t.scrollIntoView();}}
+  window.addEventListener('hashchange',follow);follow();
+  document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',e=>{const t=document.getElementById(a.getAttribute('href').slice(1));if(!t)return;e.preventDefault();const p=t.closest('.panel');if(p)show(p.id);requestAnimationFrame(()=>t.scrollIntoView());}));
+
+  (function(){const links=[...document.querySelectorAll('nav.toc a')];const area=id=>id==='mjourney'?document.getElementById('mo'):id==='journey'?document.getElementById('pc'):document.getElementById(id);
+    let cur=null;function spy(){const nav=document.querySelector('nav.toc');const th=nav.offsetHeight+80;let hit=links[0];
+      for(const a of links){const el=area(a.getAttribute('href').slice(1));if(!el||!el.offsetParent&&el.offsetHeight===0)continue;if(el.getBoundingClientRect().top<=th)hit=a;}
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2)hit=links[links.length-1];
+      if(hit!==cur){links.forEach(a=>a.classList.toggle('on',a===hit));cur=hit;const w=nav.querySelector('.wrap');const r=hit.getBoundingClientRect(),wr=w.getBoundingClientRect();if(r.left<wr.left||r.right>wr.right)w.scrollTo({left:hit.offsetLeft-wr.width/2+r.width/2,behavior:'smooth'});}}
+    let q=false;addEventListener('scroll',()=>{if(q)return;q=true;requestAnimationFrame(()=>{q=false;spy();});},{passive:true});
+    document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>setTimeout(spy,60)));
+    links.forEach(a=>a.addEventListener('click',()=>setTimeout(spy,400)));spy();})();
+
+  (function(){const nav=document.querySelector('.stepnav');const tabsEl=document.querySelector('.tabs');let panel=null,items=[];
+    function build(){panel=document.querySelector('.panel.on');const map=panel.querySelector('.journey,.steps')||panel.querySelector('section');
+      items=[...panel.querySelectorAll('a.step')].map(st=>{const id=st.getAttribute('href').slice(1);const a=document.createElement('a');a.href='#'+id;a.textContent=st.querySelector('b').textContent;
+        a.addEventListener('click',e=>{e.preventDefault();const t=document.getElementById(id);if(t)t.scrollIntoView({behavior:'smooth'});});return {a,el:document.getElementById(id)};}).filter(x=>x.el);
+      nav.replaceChildren(...items.map(x=>x.a));spy();}
+    function spy(){if(!items.length)return;const th=tabsEl.getBoundingClientRect().bottom+40;const first=items[0].el.getBoundingClientRect().top;
+      const stuck=tabsEl.getBoundingClientRect().top<=document.querySelector('nav.toc').offsetHeight+1;nav.classList.toggle('show',stuck&&first<=th+200&&panel.getBoundingClientRect().bottom>th);
+      let cur=null;for(const x of items){if(x.el.getBoundingClientRect().top<=th)cur=x;}
+      items.forEach(x=>x.a.classList.toggle('on',x===cur));
+      if(cur){const r=cur.a.getBoundingClientRect(),nr=nav.getBoundingClientRect();if(r.left<nr.left||r.right>nr.right)nav.scrollTo({left:cur.a.offsetLeft-nav.offsetLeft-nr.width/2+r.width/2,behavior:'smooth'});}}
+    let q=false;addEventListener('scroll',()=>{if(q)return;q=true;requestAnimationFrame(()=>{q=false;spy();});},{passive:true});addEventListener('resize',spy);
+    document.querySelectorAll('.tabs .pill button').forEach(b=>b.addEventListener('click',()=>setTimeout(build,80)));
+    const mo=new MutationObserver(()=>{const p=document.querySelector('.panel.on');if(p!==panel)build();});document.querySelectorAll('.panel').forEach(p=>mo.observe(p,{attributes:true,attributeFilter:['class']}));build();})();
+</script>
+</body>
+</html>
